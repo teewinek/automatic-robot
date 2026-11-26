@@ -4,6 +4,24 @@
 
 *Darna* veut dire « notre maison ». Sur Darna, on loue une dar, une villa, un houch, une ghorfa ou une tente, de Tabarka à Tataouine, et on paie en dinars.
 
+## Darna Suite (v3) : 3 applications reliées
+
+Dossier `darna/`. Ouvre `darna/index.html` (ou sers le dossier avec `python3 -m http.server`) :
+
+| Fichier | Application |
+|---|---|
+| `index.html` | Accueil de la suite avec l’intro animée, les statistiques et l’activité en direct |
+| `app.html` + `app/` | Application mobile (plein écran sur téléphone) |
+| `web.html` + `web/` | Site web darna.tn |
+| `admin.html` + `admin/` | Back-office admin |
+| `shared/` | Design system (`core.css`), animations et carte (`fx.js`), données partagées (`store.js`), contour de la Tunisie (`geo.js`) |
+
+Les trois apps lisent et écrivent le même `Store` (stocké dans le navigateur et diffusé en direct entre onglets). Par exemple :
+- une réservation faite dans l’app ou sur le site apparaît tout de suite dans l’admin et dans le mode hôte ;
+- une annonce ajoutée dans le mode hôte arrive dans la modération admin, puis est publiée dans l’app et sur le site une fois approuvée ;
+- les messages au support et les litiges ouverts dans l’app sont traités dans l’admin, et la réponse revient en notification ;
+- les codes promo, les frais, les moyens de paiement et la bannière modifiés dans l’admin s’appliquent immédiatement au paiement et à l’accueil.
+
 ## Prototype interactif (v2)
 
 Ouvre `prototype/index.html` dans un navigateur (aucune installation nécessaire). Sur téléphone, l’app s’affiche en plein écran. Les liens `#app`, `#web` et `#admin` ouvrent directement chaque vue.
