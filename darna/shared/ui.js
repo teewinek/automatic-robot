@@ -81,5 +81,28 @@
       catch (e) { b.textContent = 'Envoyer pour vérification'; b.disabled = false; }
     };
   }
-  window.UI = { badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
+  /* request forms and gift cards on the content pages (app, site and static pages) */
+  function pageForms(el, opts = {}) {
+    const host = opts.host;
+    $$('form[data-req]', el).forEach(f => f.onsubmit = async (e) => {
+      e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const b = $('button', f); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+      try { const r = await St().submitRequest({ kind: f.dataset.req, ...d }); f.outerHTML = `<div class="pg-done"><span class="pg-check">${ic('check', 30)}</span><b>Demande envoyée</b><span>Référence ${esc(r.id)}. Notre équipe te répond par e-mail${St().needsLogin() ? '' : ' et dans l’app'} rapidement.</span></div>`; }
+      catch (er) { b.disabled = false; b.innerHTML = `${ic('send', 16)} Envoyer à l’équipe Darna`; toast(esc(er.message || 'Envoi impossible'), 'alert', host); }
+    });
+    $$('form[data-gift]', el).forEach(f => {
+      const amt = () => +((f.querySelector('input[name=amount]:checked') || {}).value || 100);
+      f.addEventListener('change', () => { const g = $('[data-gc]', f); g.textContent = amt() + ' DT'; g.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' }); });
+      f.onsubmit = async (e) => {
+        e.preventDefault(); if (St().needsLogin()) { toast('Connecte-toi pour acheter une carte cadeau', 'lock', host); return opts.login && opts.login(); }
+        const d = Object.fromEntries(new FormData(f)); const b = $('button', f); b.disabled = true; b.innerHTML = '<span class="spin"></span> Paiement…';
+        try {
+          const r = await St().buyGift({ amount: amt(), to: d.to, email: d.email, msg: d.msg });
+          f.outerHTML = `<div class="pg-done gift-ok"><div class="giftcard on"><span class="gc-logo">darna<i>.</i></span><b class="gc-amt">${r.amount} DT</b><span>Pour ${esc(d.to)}</span><code class="gc-code">${esc(r.code)}</code></div><button class="btn btn-l" data-copy="${esc(r.code)}">${ic('download', 15)} Copier le code</button><span>Le code est aussi dans tes notifications. Il s’utilise une fois, au paiement d’un séjour.</span></div>`;
+          if (FX.petals) FX.petals(document.body, 26);
+          const c = $('[data-copy]', el); if (c) c.onclick = () => { try { navigator.clipboard.writeText(r.code); } catch (er) { } toast('Code copié', 'check', host); };
+        } catch (er) { b.disabled = false; b.innerHTML = `${ic('gift', 16)} Payer et recevoir le code`; toast(esc(er.message || 'Paiement impossible'), 'alert', host); }
+      };
+    });
+  }
+  window.UI = { pageForms, badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
 })();

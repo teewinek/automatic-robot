@@ -76,6 +76,8 @@
       <div class="cats" id="cats">${St.CATS.map(([k, i, n]) => `<button class="cat ${U.cat === k ? 'on' : ''}" data-cat="${k}">${ic(i, 24)}<span>${n}</span></button>`).join('')}<i class="uline"></i></div></div>
       ${home && st.bannerOn ? `<button class="banner rip" data-act="copypromo">${ic('gift', 20)}<span class="f1">${esc(st.banner)}</span>${ic('chev', 16)}</button>` : ''}
       ${home && St.feature('ai') ? `<button class="hero-ai rip" data-act="ai"><span class="ai-i">${ic('sparkle', 24)}</span><span class="col f1"><b class="s15">Darna AI · Planificateur</b><span class="s12" style="opacity:.88">Dis ton envie, on te trouve la dar idéale</span></span>${ic('chev', 20)}</button>
+      ${home ? `<div class="stories rv">${[['Sidi Bou Saïd', 'sidi-house'], ['Djerba', 'left-flowers'], ['Hammamet', 'villa-pool'], ['Tozeur', 'patio-big'], ['Tunis', 'medina-patio'], ['Tataouine', 'ksar-flag'], ['Mahdia', 'phone-sidi'], ['Nabeul', 'phone-villa']].map(([c, im], i) => `<button class="story" data-city="${c}" style="--d:${i * 50}ms"><span class="ring"><img src="img/${im}.jpg" alt=""></span><span>${c}</span></button>`).join('')}</div>
+      <div class="promos rv" id="promos">${[['ete-2026', 'villa-pool', 'Nouveau', 'Édition été 2026', 'Badge bleu, Darna AI, 3 fois sans frais'], ['cartes-cadeaux', 'sidi-house', 'Offrir', 'Cartes cadeaux', 'De 50 à 1 000 DT, envoyées en un instant'], ['darna-protect', 'hero-door', 'Inclus', 'Darna Protect', 'Relogé ou remboursé en cas de problème']].map(([sl, im, b, ti, d], i) => `<button class="promo-c" data-info="${sl}" style="--d:${i * 80}ms"><img src="img/${im}.jpg" alt=""><span class="badge" style="background:var(--sahara)">${b}</span><span class="pc-t"><b>${ti}</b><span>${d}</span></span></button>`).join('')}</div><div class="dots" id="pdots">${[0, 1, 2].map(i => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
       ${recent.length ? `<div class="sec-h"><h3>${t('recent')}</h3><button class="muted s13 b" data-act="clearrecent">Effacer</button></div><div class="hscroll">${recent.map(l => `<button class="mini" data-open="${l.id}"><img src="${l.photos[0]}" alt=""><b class="s14 ell" style="display:block;margin-top:8px">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${money(l.p)}</span></button>`).join('')}</div>` : ''}
       <div class="sec-h"><h3>${t('popular')}</h3></div>
       <div class="hscroll">${[['Sidi Bou Saïd', 'sidi-house'], ['Hammamet', 'villa-pool'], ['Tunis', 'medina-patio'], ['Djerba', 'left-flowers'], ['Tataouine', 'ksar-flag'], ['Nabeul', 'phone-villa']].map(([c, im], i) => `<button class="dest rv" data-city="${c}" style="--d:${i * 60}ms"><div class="im"><img src="img/${im}.jpg" alt="${c}"><span>${c}</span></div><span class="muted s12" style="display:block;margin-top:6px">${St.listings().filter(l => l.city === c || (c === 'Tunis' && St.GOV[l.city] === 'Tunis')).length} logement(s)</span></button>`).join('')}</div>
@@ -85,8 +87,15 @@
       <div class="tools"><button class="chip" data-act="sort">${ic('sort', 15)} ${{ reco: 'Recommandés', asc: 'Prix croissant', desc: 'Prix décroissant', rate: 'Mieux notés' }[U.sort]}</button><span class="f1"></span><span class="s13 b">Prix total</span><button class="sw ${U.total ? 'on' : ''}" data-act="total" aria-label="Afficher le prix total"></button></div>
       ${U.hidden ? `<p class="s13 muted" style="padding:0 18px 12px">${ic('calendar', 14)} ${U.hidden} logement${U.hidden > 1 ? 's' : ''} déjà réservé${U.hidden > 1 ? 's' : ''} du ${dshort(U.start)} au ${dshort(U.end)} ${U.hidden > 1 ? 'sont masqués' : 'est masqué'}. <button class="b u" data-act="dates">Changer les dates</button></p>` : ''}
       <div id="lst">${loading ? skel() + skel() : L.length ? L.map(cardHTML).join('') : `<div class="empty"><div class="ill">${ic('search', 44)}</div><b class="s18">Aucun logement</b><p class="muted s14" style="margin-top:6px">Élargis tes filtres ou choisis une autre destination.</p><button class="btn btn-l" style="margin-top:16px" data-act="reset">Réinitialiser les filtres</button></div>`}</div><div style="height:30px"></div>`;
-    $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y;
+    $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y; promoCarousel();
     el.onscroll = () => { $('#exhead').classList.toggle('stuck', el.scrollTop > 10); const fab = $('#fab'); fab.classList.toggle('hide', U.tab !== 'explore' || (el.scrollTop > (el._ly || 0) && el.scrollTop > 240)); el._ly = el.scrollTop; $('.tip')?.remove(); };
+  }
+  let promoTimer = null;
+  function promoCarousel() {
+    const c = $('#promos'); if (!c) return; const dots = $$('#pdots i'); clearInterval(promoTimer);
+    const sync = () => { const i = Math.round(c.scrollLeft / (c.firstElementChild.offsetWidth + 12)); dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
+    c.addEventListener('scroll', sync, { passive: true });
+    promoTimer = setInterval(() => { if (!c.isConnected) return clearInterval(promoTimer); if (U.tab !== 'explore' || c.matches(':hover')) return; const w = c.firstElementChild.offsetWidth + 12, n = Math.round(c.scrollLeft / w); c.scrollTo({ left: n >= 2 ? 0 : (n + 1) * w, behavior: 'smooth' }); }, 4500);
   }
   function moveUline(instant) { const c = $('#cats'); if (!c) return; const on = $('.cat.on', c), u = $('.uline', c); if (!on) return; if (instant) u.style.transition = 'none'; u.style.left = on.offsetLeft + 8 + 'px'; u.style.width = on.offsetWidth - 16 + 'px'; if (instant) requestAnimationFrame(() => u.style.transition = ''); }
   function refreshList() { renderExplore(true); setTimeout(() => { renderExplore(); updatePins(); }, 500); }
@@ -145,7 +154,7 @@
           ${row('moon', 'Mode sombre', `<button class="sw ${P.theme === 'dark' ? 'on' : ''}" data-act="theme" aria-label="Mode sombre"></button>`)}
           ${row('bell', 'Notifications', `<button class="sw on" data-sw aria-label="Notifications"></button>`, true)}
         </div>
-        <div class="card col rv" style="padding:4px 16px">${[['user', 'Mon profil et mes documents', 'kyc'], ['tag', 'Codes promo', 'promos'], ['shield', 'Connexion & sécurité', 'sec'], ['chat', 'Centre d’aide 24/7', 'support'], ['play', 'Revoir l’introduction', 'replay']].map(([i, n, a], k, arr) => `<button class="row g14 rip" data-act="${a}" style="height:56px;${k < arr.length - 1 ? 'border-bottom:1px solid var(--line);' : ''}text-align:left">${ic(i, 22)}<span class="f1 s15">${n}</span>${ic('chev', 18)}</button>`).join('')}</div>
+        <div class="card col rv" style="padding:4px 16px">${[['user', 'Mon profil et mes documents', 'kyc'], ['file', 'Aide & informations', 'infohub'], ['gift', 'Cartes cadeaux', 'gift'], ['shield', 'Darna Protect', 'protect'], ['tag', 'Codes promo', 'promos'], ['shield', 'Connexion & sécurité', 'sec'], ['chat', 'Centre d’aide 24/7', 'support'], ['play', 'Revoir l’introduction', 'replay']].map(([i, n, a], k, arr) => `<button class="row g14 rip" data-act="${a}" style="height:56px;${k < arr.length - 1 ? 'border-bottom:1px solid var(--line);' : ''}text-align:left">${ic(i, 22)}<span class="f1 s15">${n}</span>${ic('chev', 18)}</button>`).join('')}</div>
         <div class="card col g10 rv" style="padding:16px"><b class="s15">Les autres applications Darna</b><p class="muted s13">Ouvre-les dans un autre onglet : tout ce que tu fais ici y apparaît en direct.</p><div class="row g8"><a class="btn btn-l btn-sm f1" href="web.html" target="_blank">${ic('monitor', 16)} Site web</a><a class="btn btn-l btn-sm f1" href="admin.html" target="_blank">${ic('grid', 16)} Admin</a></div><button class="btn btn-b btn-sm" data-act="install">${ic('download', 16)} Installer l’app sur mon téléphone</button><button class="s13 b muted u" data-act="resetdemo" style="align-self:flex-start">Réinitialiser les données de démo</button></div>
       </div><div style="height:30px"></div>`;
     reveal(el); setTimeout(() => { countUp(el); $$('[data-w]', el).forEach(i => i.style.width = i.dataset.w + '%'); }, 250); badges();
@@ -390,7 +399,7 @@
         const bg = e.target.closest('[data-bg]'); if (bg) { U.guests.a = Math.max(1, Math.min(l.g, U.guests.a + +bg.dataset.bg)); refresh(); }
         const k = e.target.closest('[data-k]')?.dataset.k;
         if (k === 'dates') datesSheet(() => { refresh(); holdIt(); }, l.id);
-        if (k === 'promo') { const v = $('#promo', p).value.trim().toUpperCase(); if (St.promo(v)) { U.promo = v; refresh(); toast(`Code ${v} appliqué`, 'tag', screen); } else { U.promo = ''; refresh(); toast('Code promo invalide', 'x', screen); } }
+        if (k === 'promo') { const v = $('#promo', p).value.trim().toUpperCase(); St.checkPromo(v).then(ok => { if (ok) { U.promo = v; refresh(); toast(`Code ${v} appliqué`, 'tag', screen); } else { U.promo = ''; refresh(); toast('Code promo invalide', 'x', screen); } }); }
         if (k === 'fill') { $('#fnum', p).value = '4970 1234 5678 2026'; $('#fexp', p).value = '08/29'; $('#cvv')?.focus(); ['fnum', 'fexp'].forEach(x => $('#' + x, p).dispatchEvent(new Event('input'))); }
       });
       const num = $('#fnum', p), exp = $('#fexp', p), cvv = $('#fcvv', p), card = $('#ccard', p);
@@ -540,6 +549,32 @@
     if (St.needsLogin()) return loginSheet(kycPage);
     push(`<div class="ptop" style="border-bottom:1px solid var(--line)"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><b class="s17 f1">Vérification d’identité</b>${UI.badge(22)}</div><div style="padding:18px 18px 60px" id="kycbox"></div>`, (p) => {
       p.dataset.kyc = 1; UI.kycForm($('#kycbox', p), { host: screen, done: () => { back(); renderProfile(); if ($('[data-host]', screen)) renderHost(); petals(screen, 16); } });
+    });
+  }
+
+  /* ---------- help and information pages (same content as the website) ---------- */
+  function infoHub() {
+    const PG = window.PAGES;
+    push(`<div class="ptop" style="border-bottom:1px solid var(--line)"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><b class="s17 f1">Aide & informations</b></div>
+      <div style="padding:16px 18px 60px" class="col g16"><div class="hub-hero rv"><b class="s22">Comment pouvons-nous t’aider ?</b><div class="inp" style="background:#fff;color:#10212B">${ic('search', 18)}<input id="ihq" placeholder="Annulation, D17, badge bleu…" aria-label="Rechercher dans l’aide"></div></div>
+      <div id="ihres" class="col g8"></div>
+      ${PG.GROUPS.map(([g, n, d], gi) => `<div class="card col rv" style="padding:6px 16px;--d:${gi * 60}ms" data-grp><b class="s15" style="padding:12px 0 4px">${esc(n)}</b><span class="muted s12" style="padding-bottom:6px">${esc(d)}</span>${PG.PAGES.filter(x => x.g === g).map((x, k, arr) => `<button class="row g12 rip" data-info="${x.slug}" style="height:52px;text-align:left;${k < arr.length - 1 ? 'border-bottom:1px solid var(--line)' : ''}"><span class="pg-ic" style="width:34px;height:34px;border-radius:10px">${ic(x.ic, 17)}</span><span class="f1 s14">${esc(x.nav)}</span>${ic('chev', 16)}</button>`).join('')}</div>`).join('')}
+      <a class="btn btn-l" href="location-vacances/" target="_blank">${ic('map', 16)} Guides des destinations</a></div>`, (p) => {
+      reveal(p); const q = $('#ihq', p), res = $('#ihres', p);
+      const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      q.oninput = () => { const w = norm(q.value).split(/\s+/).filter(Boolean); $$('[data-grp]', p).forEach(g => g.style.display = w.length ? 'none' : ''); if (!w.length) { res.innerHTML = ''; return; }
+        const hits = []; PG.PAGES.forEach(x => { if (w.every(t2 => norm(x.nav + ' ' + x.d).includes(t2))) hits.push([x.slug, x.nav, x.d]); (x.faq || []).forEach(([fq, fa]) => { if (w.every(t2 => norm(fq + ' ' + fa).includes(t2))) hits.push([x.slug, fq, fa]); }); });
+        res.innerHTML = hits.slice(0, 8).map(([sl, a, b]) => `<button class="card col g4 rip" data-info="${sl}" style="padding:14px;text-align:left"><b class="s14">${esc(a)}</b><span class="muted s12">${esc(b.slice(0, 100))}…</span></button>`).join('') || '<p class="muted s14">Aucun résultat. Écris au support depuis Profil › Centre d’aide.</p>'; };
+    });
+  }
+  function openInfo(sl) {
+    const PG = window.PAGES, x = PG.page(sl); if (!x) return;
+    push(`<div class="app-pg"><section class="pg-hero"><div class="bgw"><div class="bg" style="background-image:url('img/${x.img}.jpg')"></div></div><div class="wrapx"><span class="pg-kick">${esc(x.k)}</span><h1>${esc(x.t).split(' ').map((w, i) => `<span class="w"><span style="animation-delay:${.08 + i * .05}s">${w}</span></span>`).join(' ')}</h1><p class="pg-lead">${esc(x.lead)}</p></div></section>
+      <button class="icon-btn info-back" data-act="back" aria-label="Retour">${ic('back', 20)}</button>
+      <div class="pg-main">${PG.render(x, ic)}${x.cta && x.cta[1] === 'app.html' && x.g === 'accueil' ? `<button class="btn btn-o" data-act="hostmode">${esc(x.cta[0])}</button>` : ''}
+      <section class="pg-sec"><h2>À lire aussi</h2><div class="col g8">${PG.PAGES.filter(y => y.g === x.g && y.slug !== sl).slice(0, 4).map(y => `<button class="pg-rel rip" data-info="${y.slug}" style="text-align:left"><span class="pg-ic">${ic(y.ic, 18)}</span><b class="s14 f1">${esc(y.nav)}</b>${ic('chev', 16)}</button>`).join('')}</div></section></div></div>`, (p) => {
+      reveal(p); UI.pageForms(p, { host: screen, login: () => loginSheet() });
+      const bg = $('.pg-hero .bg', p); p.addEventListener('scroll', () => { bg.style.translate = `0 ${p.scrollTop * .4}px`; $('.info-back', p).classList.toggle('solid', p.scrollTop > 200); }, { passive: true });
     });
   }
 
@@ -730,6 +765,7 @@
       const hk = e.target.closest('[data-hk]'); if (hk) { const k = hk.dataset.hk; if (k === 'wizard') return wizard(); St.setBooking(hk.dataset.code, k === 'accept' ? 'confirmed' : 'cancelled'); const card = hk.closest('[data-req]'); card.style.transition = 'all .45s var(--ease)'; card.style.transform = 'translateX(110%)'; card.style.opacity = 0; if (k === 'accept') petals(screen, 18); toast(k === 'accept' ? 'Réservation acceptée · le voyageur est notifié' : 'Demande refusée', k === 'accept' ? 'check' : 'x', screen); setTimeout(() => renderHost(), 450); return; }
       const hp = e.target.closest('[data-hp]'); if (hp) { const l = S().listings.find(x => x.id === +hp.dataset.id); St.updateListing(l.id, { p: Math.max(50, l.p + +hp.dataset.hp) }); renderHost(); return; }
       const hpz = e.target.closest('[data-hpause]'); if (hpz) { const l = S().listings.find(x => x.id === +hpz.dataset.hpause); St.updateListing(l.id, { status: l.status === 'active' ? 'paused' : 'active' }); toast(l.status === 'active' ? 'Annonce en ligne' : 'Annonce mise en pause', 'eye', screen); renderHost(); renderExplore(); return; }
+      const inf = e.target.closest('[data-info]'); if (inf) return openInfo(inf.dataset.info);
       const lm = e.target.closest('[data-lmsg]'); if (lm) { const inp = $(`[data-lmsgin="${lm.dataset.lmsg}"]`, screen); const v = inp && inp.value.trim(); if (!v) return; St.listingMsg(+lm.dataset.lmsg, v); toast('Message envoyé à l’équipe Darna', 'send', screen); setTimeout(() => renderHost(), 150); return; }
       const rs = e.target.closest('[data-resub]'); if (rs) { St.resubmitListing(+rs.dataset.resub).then(() => { toast('Annonce renvoyée pour vérification', 'check', screen); renderHost(); }).catch(() => { }); return; }
       const a = e.target.closest('[data-act]'); if (!a) { const sw = e.target.closest('[data-sw]'); if (sw) sw.classList.toggle('on'); return; }
@@ -745,7 +781,7 @@
         more: () => { $('#desc', U.stack.at(-1)).classList.remove('clamp'); a.remove(); },
         amen: () => { const l = St.listing(+a.dataset.id); sheet(`<div class="sh-title"><b class="s20">Équipements</b></div><div class="col g16">${l.am.map(k => `<div class="row g14 s15">${ic(St.AMEN[k][0], 24)}${St.AMEN[k][1]}</div>`).join('')}</div>`, null, null, '60%'); },
         report: () => toast('Merci, notre équipe va vérifier cette annonce', 'flag', screen),
-        hostmode: openHost, kyc: kycPage, sec: () => toast('Double authentification activée', 'shield', screen),
+        hostmode: openHost, kyc: kycPage, infohub: infoHub, gift: () => openInfo('cartes-cadeaux'), protect: () => openInfo('darna-protect'), sec: () => toast('Double authentification activée', 'shield', screen),
         hostchat: () => { if (St.needsLogin()) return loginSheet(); St.openThread(+a.dataset.id).then(id => openChat(id)).catch(() => { }); },
         login: () => loginSheet(), logout: () => St.logout().then(() => { toast('Déconnecté', 'logout', screen); closeAll(); tab('explore'); }),
         support: () => openChat('t-support'), theme: () => setPref('theme', S().prefs.theme === 'dark' ? 'light' : 'dark'),

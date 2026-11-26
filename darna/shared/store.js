@@ -11,7 +11,9 @@
   const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('darna') : null;
 
   /* aliases so the UI can keep reading S.favs, S.prefs, S.notifs, S.points */
+  const extraPromos = [];
   function alias() {
+    if (S && S.promos) extraPromos.forEach(p => { if (!S.promos.some(x => x.code === p.code)) S.promos.push(p); });
     if (!S.me) { S.favs = []; S.notifs = []; S.points = 0; S.prefs = S.prefs && !S.userData ? S.prefs : (S._anonPrefs = S._anonPrefs || loadAnonPrefs()); return; }
     const u = D.ud(S, S.me); S.favs = u.favs; S.prefs = u.prefs; S.notifs = u.notifs; S.points = u.points;
   }
@@ -41,7 +43,7 @@
   const sync = (p) => { p.catch(() => { }); return p; };
 
   const Store = {
-    CITIES, GOV, GOVS: R.GOVS, HOSTS, AMEN, CATS, PHOTOS, proj, day, nights: D.nights,
+    REQ: D.REQ, CITIES, GOV, GOVS: R.GOVS, HOSTS, AMEN, CATS, PHOTOS, proj, day, nights: D.nights,
     get s() { return S; }, get mode() { return mode; }, get me() { return me; },
     get actor() { return mode === 'local' ? LOCAL_ACTOR() : actor(); },
     on(fn) { subs.push(fn); },
@@ -111,6 +113,10 @@
     bookExp: (a) => run('bookExp', a, { optimistic: false }).then(r => r.booking),
     cancelExp: (code) => run('cancelExp', { code }).then(r => r.refund),
     payout: () => run('payout', {}, { optimistic: false }),
+    submitRequest: (r) => run('submitRequest', r, { optimistic: false }),
+    requestUpdate: (id, status, note) => run('requestUpdate', { id, status, note }, { optimistic: false }),
+    buyGift: (g) => run('buyGift', g, { optimistic: false }),
+    checkPromo(code) { code = String(code || '').trim().toUpperCase(); if (!code) return Promise.resolve(false); if (mode === 'local') return Promise.resolve(!!Store.promo(code)); return run('checkPromo', { code }, { optimistic: false, quiet: true }).then(r => { if (r && r.ok) { extraPromos.push(r.promo); alias(); } return !!(r && r.ok); }).catch(() => false); },
     channel: 'app',
     /* files: identity documents (private), chat attachments, listing and CMS media */
     async upload(file, opts = {}) {

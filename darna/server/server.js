@@ -84,13 +84,14 @@ function project(S, u) {
     bookings: mineB, expBookings: S.expBookings.filter(b => b.guest === me),
     threads: S.threads.filter(t => t.guest === me || (hk && t.with === hk)), disputes: S.disputes.filter(d => d.by === me),
     users: S.users.filter(x => ids.has(x.id)).map(x => x.id === me ? x : ({ id: x.id, name: x.name, role: x.role, verified: x.kyc === 'ok', avatar: x.avatar, city: x.city, residence: x.residence, langs: x.langs, bio: x.bio, joined: x.joined })),
-    promos: S.promos.filter(p => p.active).map(p => ({ code: p.code, type: p.type, v: p.v, active: true, limit: p.limit, uses: p.uses })),
+    requests: me ? (S.requests || []).filter(r => r.by === me) : [],
+    promos: S.promos.filter(p => p.active && (!p.gift || p.owner === me)).map(p => ({ code: p.code, type: p.type, v: p.v, active: true, limit: p.limit, uses: p.uses })),
     holds: (S.holds || []).filter(h => h.exp > Date.now()).map(h => ({ ...h, by: h.by === me ? me : 'autre' })),
     activity: [], ledger: [], audit: [], payouts: [] };
 }
 
 /* ---------- live events (Server-Sent Events) ---------- */
-const clients = new Set();
+const clients = new Set(), limits = new Map();
 function broadcast(evt) { const msg = `data: ${JSON.stringify(evt)}\n\n`; clients.forEach(c => c.write(msg)); }
 setInterval(() => clients.forEach(c => c.write(': ping\n\n')), 25000);
 
@@ -197,6 +198,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/logout' && req.method === 'POST') { const t = cookie(req, 'darna_sid'); if (t) db.prepare('DELETE FROM sessions WHERE token = ?').run(t); return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) }); }
       if (p === '/api/action' && req.method === 'POST') {
         const { name, args } = await body(req); if (!ACTIONS.has(name)) return send(res, 400, { error: 'Action inconnue.' });
+        if (['submitRequest', 'checkPromo'].includes(name)) { const ip = req.socket.remoteAddress, k = name + ip, r = limits.get(k) || { n: 0, t: Date.now() }; if (Date.now() - r.t > 3600000) { r.n = 0; r.t = Date.now(); } limits.set(k, r); if (++r.n > (name === 'checkPromo' ? 60 : 10)) return send(res, 429, { error: 'Trop de tentatives. Réessaie dans une heure.' }); }
         const { S, result } = runAction(name, args, u);
         const evt = { type: name, text: result && result.event }; broadcast(evt);
         return send(res, 200, { result, state: project(S, u), me: u });

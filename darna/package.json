@@ -4,7 +4,8 @@
   "private": true,
   "description": "Darna : app mobile, site web et back-office de location courte durée en Tunisie, avec serveur central.",
   "scripts": {
-    "start": "node --no-warnings server/server.js"
+    "start": "node --no-warnings server/server.js",
+    "build:seo": "node tools/build-seo.js"
   },
   "engines": {
     "node": ">=22.13"

@@ -61,6 +61,16 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - **Support client et litiges** : envoi de fichiers (photo, PDF, vidéo) et de liens, réponses rapides, statut des conversations, priorité, assignation, délai (SLA) et décision avec montant remboursé.
 - **Paiements & versements** : flux de trésorerie, soldes par hôte, lot de versements, rapprochement réservations/transactions, grand livre filtrable.
 
+## Pages d’aide, d’information et référencement (SEO)
+
+- **31 pages** comme sur les grandes plateformes, adaptées à la Tunisie : Centre d’aide (avec recherche), Assistance sécurité (197, 198, 190), Darna Protect, Lutte contre la discrimination, Assistance handicap, Options d’annulation, Problème de voisinage, Paiements ; Mettez votre logement / hôtel / expérience / service sur Darna, Darna Protect hôtes, Ressources, Community Center, Hébergement responsable, Cours gratuit, Co-hôte, Parrainage ; À propos, Édition été 2026, Newsroom, Carrières, Investisseurs, Cartes cadeaux, Séjours d’urgence, Application ; Conditions, Confidentialité, Cookies, Mentions légales.
+- Le contenu est écrit une seule fois dans `shared/pages.js` et s’affiche dans le **site**, dans l’**app** (Profil › Aide & informations) et dans les **pages statiques** pour Google.
+- **Formulaires réels** : sécurité, voisinage (même sans compte), hôtels, expériences, services, co-hôte, parrainage, presse, candidatures, investisseurs, séjours d’urgence. Tout arrive dans **Admin › Demandes** (prise en charge, notes, réponse par e-mail ou dans l’app). Limite de 10 envois par heure et par adresse IP.
+- **Cartes cadeaux réelles** : achat de 50 à 1 000 DT, code unique à usage unique, visible seulement par l’acheteur, utilisable au paiement par n’importe qui.
+- **Pages pour les moteurs de recherche** (générées par `npm run build:seo`) : `info/…` (31 pages + plan du site), `location-vacances/…` (35 villes + index des destinations, avec prix moyens, choses à faire, saison, aéroport, carte, FAQ) et `logement/…` (une page par logement). Chaque page a son titre, sa description, l’URL canonique, Open Graph, et des données structurées (Organization, BreadcrumbList, FAQPage, TouristDestination, VacationRental avec note et prix).
+- `sitemap.xml` et `robots.txt` sont générés (l’admin et l’API sont exclus). L’adresse du site se règle avec `DARNA_SITE=https://ton-domaine.tn npm run build:seo`.
+- Pour viser la première place sur Google, il faudra en plus : un vrai nom de domaine, déclarer le sitemap dans Google Search Console, une fiche Google Business, des avis réels, des liens depuis des sites tunisiens, et des versions en arabe et en anglais des pages.
+
 ## Les fichiers
 
 | Fichier / dossier | Rôle |
@@ -70,6 +80,8 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 | `shared/seed.js` | Données de départ, 24 gouvernorats, comptes de démo |
 | `shared/store.js` | Lien entre les apps et le serveur (ou stockage local si pas de serveur) |
 | `shared/ui.js` | Composants communs : badge bleu, formulaire de vérification, popup, maintenance, pièces jointes |
+| `shared/pages.js`, `shared/pages.css`, `shared/site.js` | Pages d’aide et d’information, guides des villes, pages statiques |
+| `tools/build-seo.js` | Génère les pages pour Google, `sitemap.xml` et `robots.txt` |
 | `shared/docs.js` | Vrais fichiers : facture PDF, calendrier .ics, CSV, lien Google Maps |
 | `shared/fx.js`, `shared/core.css`, `shared/geo.js` | Animations, carte de la Tunisie, design system |
 | `index.html` | Accueil de la suite |

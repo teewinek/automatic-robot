@@ -226,6 +226,35 @@
     },
     addPromo(S, { p }, a) { if (!can(a, 'editeur')) fail(403, 'Action non autorisée.'); const code = String(p.code || '').toUpperCase(); if (!/^[A-Z0-9]{3,16}$/.test(code)) fail(400, 'Code : 3 à 16 lettres ou chiffres.'); if (S.promos.some(x => x.code === code)) fail(409, 'Ce code existe déjà.'); S.promos.unshift({ code, type: p.type === 'fixed' ? 'fixed' : 'pct', v: Math.max(1, Math.min(p.type === 'fixed' ? 500 : 50, +p.v)), uses: 0, limit: +p.limit || 0, active: true }); feed(S, `Code promo créé : ${code}`, 'tag'); audit(S, a, 'promo.create', code); return { event: `Nouveau code ${code}` }; },
     togglePromo(S, { code }, a) { if (!can(a, 'editeur')) fail(403, 'Action non autorisée.'); const p = S.promos.find(x => x.code === code) || fail(404, 'Code introuvable.'); p.active = !p.active; audit(S, a, p.active ? 'promo.on' : 'promo.off', code); return {}; },
+    /* forms on the help, hosting and company pages: sent to the team (Admin › Demandes), also without an account */
+    submitRequest(S, { kind, name, email, phone, city, text } = {}, a) {
+      if (!REQ[kind]) fail(400, 'Type de demande inconnu.');
+      name = str(name, 80).trim(); email = str(email, 120).trim(); text = str(text, 2000).trim();
+      if (name.length < 2) fail(400, 'Indique ton nom.'); if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)) fail(400, 'E-mail invalide.'); if (text.length < 10) fail(400, 'Décris ta demande en quelques mots (10 caractères minimum).');
+      S.requests = S.requests || []; if (!a && S.requests.filter(r => !r.by && r.status === 'new').length >= 300) fail(429, 'Trop de demandes en attente, réessaie plus tard.');
+      const r = { id: 'REQ-' + (1001 + S.requests.length) + '-' + Math.floor(Math.random() * 90 + 10), kind, name, email, phone: str(phone, 30).trim(), city: str(city, 60).trim(), text, by: a ? a.id : null, at: now(), status: 'new', notes: [] };
+      S.requests.unshift(r); S.requests = S.requests.slice(0, 1000);
+      feed(S, `Nouvelle demande · ${REQ[kind]} · ${name}`, ['securite', 'discrimination', 'voisinage'].includes(kind) ? 'flag' : 'chat');
+      if (a) notify(S, a.id, 'Demande envoyée', `${r.id} · ${REQ[kind]} · l’équipe te répond rapidement`, 'chat');
+      return { id: r.id, event: `Nouvelle demande : ${REQ[kind]}` };
+    },
+    requestUpdate(S, { id, status, note } = {}, a) {
+      if (!can(a, 'support', 'moderation')) fail(403, 'Réservé à l’équipe.'); const r = (S.requests || []).find(x => x.id === id) || fail(404, 'Demande introuvable.');
+      if (status) { if (!['new', 'progress', 'done'].includes(status)) fail(400, 'Statut invalide.'); r.status = status; }
+      if (note) r.notes.push({ at: now(), by: a.name || a.id, t: str(note, 1000) });
+      if (status === 'done' && r.by) notify(S, r.by, 'Demande traitée', `${r.id} · ${REQ[r.kind]}${note ? ' · ' + str(note, 120) : ''}`, 'check');
+      audit(S, a, 'request.' + (status || 'note'), id, note || ''); return { event: '' };
+    },
+    /* gift cards: a single-use fixed-amount code, paid like a booking */
+    buyGift(S, { amount, to, email, msg, pay } = {}, a) {
+      needUser(a); amount = Math.round(+amount); if (!(amount >= 50 && amount <= 1000)) fail(400, 'Montant entre 50 et 1 000 DT.'); to = str(to, 60).trim(); if (!to) fail(400, 'Indique le prénom de la personne.');
+      const ab = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code; do { code = 'CADEAU' + Array.from({ length: 6 }, () => ab[Math.floor(Math.random() * ab.length)]).join(''); } while (S.promos.some(p => p.code === code));
+      S.promos.push({ code, type: 'fixed', v: amount, limit: 1, uses: 0, active: true, gift: true, owner: a.id, to, email: str(email, 120), msg: str(msg, 300), at: now() });
+      ledger(S, 'capture', amount, code, ['Carte', 'D17', 'Flouci'].includes(pay) ? pay : 'Carte', 'Carte cadeau');
+      notify(S, a.id, 'Carte cadeau prête', `${code} · ${amount} DT pour ${to}`, 'gift'); feed(S, `Carte cadeau de ${amount} DT achetée`, 'tag'); audit(S, a, 'gift.buy', code, amount + ' DT');
+      return { code, amount, event: 'Carte cadeau achetée' };
+    },
+    checkPromo(S, { code } = {}) { const p = promoOf(S, code); return p ? { ok: true, promo: { code: p.code, type: p.type, v: p.v, active: true, limit: p.limit, uses: p.uses, gift: !!p.gift } } : { ok: false }; },
     readNotifs(S, _, a) { needUser(a); ud(S, a.id).notifs.forEach(n => n.read = true); return {}; },
     bookExp(S, { eid, date, people, pay }, a) {
       needUser(a); const e = S.exps.find(x => x.id === +eid) || fail(404, 'Expérience introuvable.'); if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date <= day(0)) fail(400, 'Date invalide.'); people = Math.max(1, Math.min(12, +people || 1));
@@ -239,6 +268,7 @@
     expire(S) { let n = 0; S.bookings.filter(b => b.status === 'pending' && b.expires && b.expires < now()).forEach(b => { b.status = 'cancelled'; b.history.push({ at: now(), t: 'Expirée : pas de réponse de l’hôte sous 24 h' }); ledger(S, 'annulation', -b.total, b.code, b.pay, 'Autorisation libérée (expiration)'); notify(S, b.guest, 'Demande expirée', `${b.code} · aucun débit`, 'x'); n++; }); S.holds = (S.holds || []).filter(h => h.exp > now()); return { n }; }
   };
 
+  const REQ = { securite: 'Sécurité', discrimination: 'Discrimination', accessibilite: 'Accessibilité', voisinage: 'Voisinage', hotel: 'Hôtel', experience: 'Expérience', service: 'Service', formation: 'Cours hôtes', cohote: 'Co-hôte', parrainage: 'Parrainage', presse: 'Presse', candidature: 'Candidature', investisseur: 'Investisseurs', urgence: 'Séjour d’urgence' };
   /* settings objects are merged with the current value and every field is checked */
   const str = (x, n) => String(x == null ? '' : x).slice(0, n);
   const mediaRef = (r) => { if (r == null || r === '') return null; r = String(r); if (/^img\/[\w.-]+\.(jpe?g|png|webp|mp4|webm)$/i.test(r) || /^[a-f0-9]{16,64}$/i.test(r) || /^data:(image\/(jpeg|png|webp)|video\/(mp4|webm));base64,[A-Za-z0-9+/=]+$/.test(r)) return r; fail(400, 'Média invalide.'); };
@@ -259,8 +289,13 @@
   }
 
   /* seed the ledger from existing bookings */
-  function backfill(S) { if (S.ledger && S.ledger.length) return S; S.ledger = []; [...S.bookings].reverse().forEach(b => { if (b.status === 'pending') ledger(S, 'autorisation', b.total, b.code, b.pay, 'Autorisation'); else ledger(S, 'capture', b.total, b.code, b.pay, 'Paiement voyageur'); if (b.status === 'cancelled') { ledger(S, 'remboursement', -b.total, b.code, b.pay, 'Annulation'); b.refund = b.total; } b.history = b.history || [{ at: now(), t: 'Créée' }]; }); S.expBookings.forEach(b => ledger(S, 'capture', b.total, b.code, 'Carte', 'Expérience')); return S; }
+  function backfill(S) {
+    if (!S.requests) S.requests = [
+      { id: 'REQ-1003-42', kind: 'cohote', name: 'Nadia B.', email: 'nadia.b@example.com', phone: '', city: 'Djerba', text: 'Je vis à Lyon, notre houch familial à Midoun est vide 10 mois par an. Je cherche un co-hôte pour l’accueil et le ménage.', by: null, at: Date.now() - 36e5 * 5, status: 'new', notes: [] },
+      { id: 'REQ-1002-17', kind: 'experience', name: 'Mohamed Ali K.', email: 'ma.k@example.com', phone: '+216 98 000 000', city: 'Nabeul', text: 'Potier depuis 20 ans, je propose un atelier de 2 h pour 6 personnes maximum dans mon atelier.', by: null, at: Date.now() - 864e5, status: 'progress', notes: [{ at: Date.now() - 36e5 * 20, by: 'Support', t: 'Appel prévu jeudi' }] },
+      { id: 'REQ-1001-63', kind: 'voisinage', name: 'Riadh T.', email: 'riadh.t@example.com', phone: '', city: 'La Marsa', text: 'Musique forte après minuit samedi dernier dans la villa à côté de chez moi, rue des Jasmins.', by: null, at: Date.now() - 864e5 * 3, status: 'done', notes: [{ at: Date.now() - 864e5 * 2, by: 'Support', t: 'Hôte prévenu, rappel des règles envoyé' }] }];
+    if (S.ledger && S.ledger.length) return S; S.ledger = []; [...S.bookings].reverse().forEach(b => { if (b.status === 'pending') ledger(S, 'autorisation', b.total, b.code, b.pay, 'Autorisation'); else ledger(S, 'capture', b.total, b.code, b.pay, 'Paiement voyageur'); if (b.status === 'cancelled') { ledger(S, 'remboursement', -b.total, b.code, b.pay, 'Annulation'); b.refund = b.total; } b.history = b.history || [{ at: now(), t: 'Créée' }]; }); S.expBookings.forEach(b => ledger(S, 'capture', b.total, b.code, 'Carte', 'Expérience')); return S; }
 
-  const API = { A, DomainError, isStaff, can, nights, isoDays, occupied, isFree, quote, promoOf, refundFor, userName, ud, backfill, STAFF };
+  const API = { REQ, A, DomainError, isStaff, can, nights, isoDays, occupied, isFree, quote, promoOf, refundFor, userName, ud, backfill, STAFF };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.DarnaDomain = API;
 })(typeof window !== 'undefined' ? window : globalThis);
