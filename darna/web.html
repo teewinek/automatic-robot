@@ -12,9 +12,12 @@
 <body>
 <main id="web"></main>
 <script src="shared/geo.js"></script>
+<script src="shared/seed.js"></script>
+<script src="shared/domain.js"></script>
 <script src="shared/store.js"></script>
+<script src="shared/docs.js"></script>
 <script src="shared/fx.js"></script>
 <script src="web/web.js"></script>
-<script>DarnaWeb.mount(document.getElementById('web')); FX.suite('web');</script>
+<script>Store.ready.then(() => { DarnaWeb.mount(document.getElementById("web")); FX.suite("web"); });</script>
 </body>
 </html>

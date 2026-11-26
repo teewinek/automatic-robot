@@ -21,6 +21,9 @@
 
   function list() {
     let L = St.listings().filter(l => (U.cat === 'all' || l.cat.includes(U.cat)) && (!U.city || l.city === U.city || (U.city === 'Tunis' && ['Tunis', 'Sidi Bou Saïd', 'La Marsa', 'Carthage'].includes(l.city))) && l.p >= U.f.min && (U.f.max >= 600 || l.p <= U.f.max) && (U.f.type === 'all' || (U.f.type === 'villa' ? /Villa/.test(l.type) : !/Villa/.test(l.type))) && U.f.am.every(a => l.am.includes(a)) && (!U.f.instant || l.instant) && l.g >= gN());
+    /* the chosen dates count: listings already booked or blocked, or with a longer minimum stay, are left out */
+    const n = nights(); U.hidden = L.filter(l => !St.isFree(l.id, U.start, U.end) || (l.minNights || 1) > n).length;
+    L = L.filter(l => St.isFree(l.id, U.start, U.end) && (l.minNights || 1) <= n);
     if (U.sort === 'asc') L.sort((a, b) => a.p - b.p); if (U.sort === 'desc') L.sort((a, b) => b.p - a.p); if (U.sort === 'rate') L.sort((a, b) => b.r - a.r);
     return L;
   }
@@ -80,6 +83,7 @@
       <div class="hscroll">${St.exps().map((e, i) => `<button class="mini rv" data-exp="${e.id}" style="--d:${i * 60}ms"><div style="position:relative"><img src="${e.photo}" alt=""><span class="badge" style="position:absolute;left:8px;top:8px">${esc(e.cat)}</span></div><b class="s14" style="display:block;margin-top:8px;line-height:1.3">${esc(e.t)}</b><span class="muted s12">${esc(e.city)} · ${e.dur} · ${money(e.p)} / pers.</span></button>`).join('')}</div>
       <div class="sec-h"><h3>${t('picks')}</h3></div>` : `<div class="sec-h"><h3>${L.length} logement${L.length > 1 ? 's' : ''}${U.city ? ' · ' + esc(U.city) : ''}</h3>${U.city || U.cat !== 'all' ? `<button class="chip" data-act="clearcity">${ic('x', 14)} Effacer</button>` : ''}</div>`}
       <div class="tools"><button class="chip" data-act="sort">${ic('sort', 15)} ${{ reco: 'Recommandés', asc: 'Prix croissant', desc: 'Prix décroissant', rate: 'Mieux notés' }[U.sort]}</button><span class="f1"></span><span class="s13 b">Prix total</span><button class="sw ${U.total ? 'on' : ''}" data-act="total" aria-label="Afficher le prix total"></button></div>
+      ${U.hidden ? `<p class="s13 muted" style="padding:0 18px 12px">${ic('calendar', 14)} ${U.hidden} logement${U.hidden > 1 ? 's' : ''} déjà réservé${U.hidden > 1 ? 's' : ''} du ${dshort(U.start)} au ${dshort(U.end)} ${U.hidden > 1 ? 'sont masqués' : 'est masqué'}. <button class="b u" data-act="dates">Changer les dates</button></p>` : ''}
       <div id="lst">${loading ? skel() + skel() : L.length ? L.map(cardHTML).join('') : `<div class="empty"><div class="ill">${ic('search', 44)}</div><b class="s18">Aucun logement</b><p class="muted s14" style="margin-top:6px">Élargis tes filtres ou choisis une autre destination.</p><button class="btn btn-l" style="margin-top:16px" data-act="reset">Réinitialiser les filtres</button></div>`}</div><div style="height:30px"></div>`;
     $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y;
     el.onscroll = () => { $('#exhead').classList.toggle('stuck', el.scrollTop > 10); const fab = $('#fab'); fab.classList.toggle('hide', U.tab !== 'explore' || (el.scrollTop > (el._ly || 0) && el.scrollTop > 240)); el._ly = el.scrollTop; $('.tip')?.remove(); };
@@ -131,8 +135,8 @@
     const el = $('#t-profile'); if (!el) return; const P = S().prefs, pts = S().points, tierMax = 5000;
     el.innerHTML = `<div class="row sb" style="padding:10px 18px 14px"><h1 class="h1">${t('profile')}</h1><button class="icon-btn" aria-label="Notifications" data-act="notifs">${ic('bell', 20)}<b class="dotn" id="nbell" style="position:absolute;top:-3px;right:-3px"></b></button></div>
       <div style="padding:0 18px" class="col g14">
-        <div class="card col g14 rv" style="padding:18px"><div class="row g16"><span class="av" style="width:64px;height:64px;font-size:24px;background:linear-gradient(135deg,var(--blue2),var(--deep))">A</span><div class="col f1 g4"><b class="s20">${esc(St.userName(S().me))}</b><span class="muted s13">Voyageur depuis 2025 · Tunis</span><span class="st st-ok" style="align-self:flex-start">Identité vérifiée</span></div></div>
-          <div class="col g6"><div class="row sb s13"><b>${ic('gift', 15)} Niveau Jasmin · <span data-count="${pts}">0</span> points</b><span class="muted">${fmt(tierMax - pts)} avant Or</span></div><div class="tier"><i data-w="${Math.min(100, pts / tierMax * 100)}"></i></div></div></div>
+        ${St.needsLogin() ? `<div class="card col g12 rv" style="padding:18px"><b class="s18">Connecte-toi</b><p class="muted s14">Pour réserver, écrire aux hôtes et retrouver tes voyages sur l’app et le site.</p><button class="btn btn-o" data-act="login">Se connecter ou s’inscrire</button></div>` : `<div class="card col g14 rv" style="padding:18px"><div class="row g16"><span class="av" style="width:64px;height:64px;font-size:24px;background:linear-gradient(135deg,var(--blue2),var(--deep))">${esc(St.userName(S().me)[0])}</span><div class="col f1 g4"><b class="s20">${esc(St.userName(S().me))}</b><span class="muted s13">${St.mode === 'server' ? esc(St.me.email) + ' · ' + esc(St.me.role) : 'Démo locale · sans serveur'}</span><span class="st ${(St.user(S().me) || {}).kyc === 'ok' ? 'st-ok">Identité vérifiée' : 'st-wait">Identité à vérifier'}</span></div>${St.mode === 'server' ? `<button class="btn btn-l btn-sm" data-act="logout">${ic('logout', 15)}</button>` : ''}</div>`}
+          ${St.needsLogin() ? '' : `<div class="col g6"><div class="row sb s13"><b>${ic('gift', 15)} Niveau Jasmin · <span data-count="${pts}">0</span> points</b><span class="muted">${fmt(Math.max(0, tierMax - pts))} avant Or</span></div><div class="tier"><i data-w="${Math.min(100, pts / tierMax * 100)}"></i></div></div></div>`}
         <button class="card row g12 rv rip" data-act="hostmode" style="padding:16px;background:linear-gradient(120deg,var(--sahara),#F7CF7A);color:#3a2a05;text-align:left;overflow:hidden"><div class="col f1"><b class="s16">Passer en mode hôte</b><span class="s13">Demandes, revenus, annonces et ajout de logement.</span></div><div style="width:72px;height:62px;border-radius:12px;overflow:hidden;flex:none"><img src="img/medina-patio.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div></button>
         <div class="card col rv" style="padding:4px 16px">
           ${row('globe', 'Langue', `<div class="seg" id="langseg" style="width:170px"><i class="ind"></i>${[['fr', 'FR'], ['en', 'EN'], ['ar', 'عربي']].map(([k, n]) => `<button class="${P.lang === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div>`)}
@@ -201,7 +205,7 @@
   /* ---------- listing ---------- */
   function openListing(id, fromEl) {
     const l = St.listing(id); if (!l) return; const h = l.hostObj, rv = St.reviews(id);
-    S().prefs.recent = [id, ...S().prefs.recent.filter(x => x !== id)].slice(0, 8); St.setPref('recent', S().prefs.recent);
+    St.setPref('recent', [id, ...(S().prefs.recent || []).filter(x => x !== id)].slice(0, 8));
     const free = St.isFree(id, U.start, U.end);
     const html = `<div class="lp-bar" id="lpbar"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><b class="s15">${esc(l.short)}</b><button class="icon-btn flat" aria-label="Partager" data-act="share">${ic('share', 18)}</button></div>
       <div class="lp-hero">${carHTML(l, true)}<div class="lp-top"><button class="icon-btn" data-act="back" aria-label="Retour">${ic('back', 20)}</button><div class="row g10"><button class="icon-btn" aria-label="Partager" data-act="share">${ic('share', 18)}</button></div></div></div>
@@ -348,13 +352,16 @@
 
   /* ---------- booking ---------- */
   function openBooking(id) {
-    const l = St.listing(id), st = S().settings; let pay = 'card';
+    if (St.needsLogin()) return loginSheet(() => openBooking(id));
+    const l = St.listing(id), st = S().settings; let pay = Object.keys(st.payments).find(k => st.payments[k]) || 'card';
+    if ((l.minNights || 1) > nights()) { toast(`Séjour minimum : ${l.minNights} nuits`, 'calendar', screen); return; }
     const PAY = [['card', 'Carte bancaire', 'Visa · Mastercard · CIB', 'linear-gradient(135deg,#0E3B4A,#1678C9)', 'CB'], ['d17', 'D17', 'Paiement mobile La Poste', '#F2B33D', 'D17'], ['flouci', 'Flouci', 'Wallet tunisien', '#1F8A57', 'FL'], ['x3', 'Payer en 3 fois', 'Sans frais, par carte', '#F07F2D', '3×'], ['cash', 'Espèces à l’arrivée', 'Acompte de 30 % en ligne', '#5E6B78', 'DT']].filter(p => st.payments[p[0]]);
     const q = () => St.quote(l, U.start, U.end, U.guests.a, U.promo);
     const priceHTML = () => { const c = q(); return `<div class="price-lines">${[[`${money(l.p)} × ${c.n} nuits`, c.sub], c.disc ? ['Réduction longue durée', -c.disc] : 0, c.promo ? [`Code ${c.promoCode}`, -c.promo] : 0, ['Frais de ménage', c.clean], [`Frais de service (${st.serviceFee} %)`, c.serv], ['Taxe de séjour', c.tax]].filter(Boolean).map(([a, v]) => `<div class="row ${v < 0 ? 'neg' : ''}"><span>${a}</span><span class="tnum">${v < 0 ? '-' : ''}${money(Math.abs(v))}</span></div>`).join('')}<div class="row tot"><span>Total</span><span class="tnum" data-count="${S().prefs.cur === 'EUR' ? Math.round(c.total / 3.35) : c.total}" data-suffix="${S().prefs.cur === 'EUR' ? ' €' : ' DT'}">${money(c.total)}</span></div></div>`; };
     const html = `${ptop(l.instant ? 'Confirmer et payer' : 'Demande de réservation')}
       <div style="padding:0 18px 24px" class="col g16">
         <div class="card row g12 rv" style="padding:12px"><div style="width:96px;height:84px;border-radius:14px;overflow:hidden;flex:none"><img src="${l.photos[0]}" alt="" style="width:100%;height:100%;object-fit:cover"></div><div class="col g4"><span class="muted s12">${esc(l.type)}</span><b class="s15">${esc(l.short)}</b>${stars(l.r, l.n)}</div></div>
+        <span class="chip rv" id="holdchip" style="align-self:flex-start;background:var(--okbg);color:var(--okfg);border-color:transparent">${ic('lock', 14)} Blocage des dates…</span>
         ${l.instant ? '' : `<div class="row g10 rv" style="padding:12px 14px;border-radius:14px;background:var(--wbg);color:var(--wfg)">${ic('clock', 20)}<span class="s13">L’hôte confirme sous 24 h. Tu ne paies rien tant qu’il n’a pas accepté.</span></div>`}
         <div class="card col g12 rv" style="padding:16px"><b class="s18">Ton voyage</b>
           <div class="row sb"><div class="col"><b class="s14">Dates</b><span class="muted s14" id="bdates">${dshort(U.start)} – ${dshort(U.end)}</span></div><button class="b u" data-k="dates">Modifier</button></div>
@@ -373,12 +380,15 @@
       <div class="lp-foot"><div class="col"><span class="muted s12">Total</span><b class="s18 tnum" id="btotal">${money(q().total)}</b></div><button class="btn btn-o" id="paybtn" style="padding:0 22px">${ic('lock', 16)} ${l.instant ? 'Payer' : 'Envoyer la demande'}</button></div>`;
     push(html, (p) => {
       reveal(p);
+      /* hold the dates for 10 minutes while paying: nobody else can take them */
+      const holdIt = () => St.hold(l.id, U.start, U.end).then(r => { p.dataset.hold = r.hold.id; const end = r.hold.exp; const chip = $('#holdchip', p); clearInterval(p._tick); p._tick = setInterval(() => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); chip.innerHTML = `${ic('lock', 14)} Dates bloquées pour toi · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (!s) { clearInterval(p._tick); chip.innerHTML = 'Blocage expiré, recharge la page de paiement'; } }, 1000); }).catch(() => { setTimeout(back, 300); });
+      holdIt();
       const refresh = () => { $('#bprice', p).innerHTML = priceHTML(); countUp($('#bprice', p)); $('#btotal', p).textContent = money(q().total); $('#bdates', p).textContent = dshort(U.start) + ' – ' + dshort(U.end); $('#bgn', p).textContent = U.guests.a; };
       p.addEventListener('click', (e) => {
         const po = e.target.closest('[data-pay]'); if (po) { pay = po.dataset.pay; $$('[data-pay]', p).forEach(b => b.classList.toggle('on', b === po)); $('#cardform', p).style.display = ['card', 'x3'].includes(pay) ? '' : 'none'; $('#phonef', p).style.display = ['d17', 'flouci'].includes(pay) ? '' : 'none'; }
         const bg = e.target.closest('[data-bg]'); if (bg) { U.guests.a = Math.max(1, Math.min(l.g, U.guests.a + +bg.dataset.bg)); refresh(); }
         const k = e.target.closest('[data-k]')?.dataset.k;
-        if (k === 'dates') datesSheet(refresh, l.id);
+        if (k === 'dates') datesSheet(() => { refresh(); holdIt(); }, l.id);
         if (k === 'promo') { const v = $('#promo', p).value.trim().toUpperCase(); if (St.promo(v)) { U.promo = v; refresh(); toast(`Code ${v} appliqué`, 'tag', screen); } else { U.promo = ''; refresh(); toast('Code promo invalide', 'x', screen); } }
         if (k === 'fill') { $('#fnum', p).value = '4970 1234 5678 2026'; $('#fexp', p).value = '08/29'; $('#cvv')?.focus(); ['fnum', 'fexp'].forEach(x => $('#' + x, p).dispatchEvent(new Event('input'))); }
       });
@@ -389,14 +399,13 @@
       cvv.addEventListener('input', () => { cvv.value = cvv.value.replace(/\D/g, ''); $('#ccvv', p).textContent = cvv.value.padEnd(3, '•'); });
       $('#paybtn', p).addEventListener('click', () => {
         if (['card', 'x3'].includes(pay) && num.value.replace(/\D/g, '').length < 16) { toast('Saisis le numéro de carte (ou « Remplir avec ma carte »)', 'card', screen); num.focus(); return; }
-        if (!St.isFree(l.id, U.start, U.end)) { toast('Ces dates viennent d’être réservées', 'alert', screen); return; }
-        const b = $('#paybtn', p); b.innerHTML = `<span class="spin"></span> ${l.instant ? 'Paiement…' : 'Envoi…'}`; b.disabled = true;
+        const b = $('#paybtn', p), label = b.innerHTML; b.innerHTML = `<span class="spin"></span> ${l.instant ? 'Paiement…' : 'Envoi…'}`; b.disabled = true;
         const isl = document.querySelector('.device .island'); if (isl) { isl.innerHTML = `<span>${ic('lock', 14)} Paiement sécurisé</span>`; isl.classList.add('big'); }
         setTimeout(() => {
-          const bk = St.book({ lid: l.id, start: U.start, end: U.end, guests: U.guests.a + U.guests.c, pay: { card: 'Carte', x3: '3× sans frais', d17: 'D17', flouci: 'Flouci', cash: 'Espèces' }[pay], code: U.promo });
-          U.promo = ''; if (isl) { isl.innerHTML = `<span>${ic('check', 14)} ${bk.code}</span>`; setTimeout(() => isl.classList.remove('big'), 2200); }
-          success(l, bk);
-        }, 1600);
+          St.book({ lid: l.id, start: U.start, end: U.end, guests: U.guests.a + U.guests.c, pay: { card: 'Carte', x3: '3× sans frais', d17: 'D17', flouci: 'Flouci', cash: 'Espèces' }[pay], code: U.promo, holdId: p.dataset.hold })
+            .then(bk => { U.promo = ''; clearInterval(p._tick); if (isl) { isl.innerHTML = `<span>${ic('check', 14)} ${bk.code}</span>`; setTimeout(() => isl.classList.remove('big'), 2200); } success(l, bk); })
+            .catch(() => { b.innerHTML = label; b.disabled = false; isl && isl.classList.remove('big'); });
+        }, 900);
       });
     });
   }
@@ -437,7 +446,7 @@
         const d = ev.target.closest('[data-xd]'); if (d) { date = d.dataset.xd; $$('[data-xd]', p).forEach(x => x.classList.toggle('on', x === d)); }
         const pp = ev.target.closest('[data-xp]'); if (pp) { people = Math.max(1, Math.min(12, people + +pp.dataset.xp)); $('#xpn', p).textContent = people; $('#xtot', p).textContent = money(e.p * people); }
       });
-      $('#xbook', p).onclick = () => { const b = $('#xbook', p); b.innerHTML = '<span class="spin"></span>'; b.disabled = true; setTimeout(() => { const bk = St.bookExp({ eid: e.id, date, people }); petals(screen, 30); toast(`Réservé · ${bk.code} · visible dans l’admin`, 'star', screen); closeAll(); tripSeg = 0; setTimeout(() => tab('trips'), 400); }, 1100); };
+      $('#xbook', p).onclick = () => { const b = $('#xbook', p); b.innerHTML = '<span class="spin"></span>'; b.disabled = true; if (St.needsLogin()) { b.innerHTML = 'Réserver'; b.disabled = false; return loginSheet(); } setTimeout(() => { St.bookExp({ eid: e.id, date, people, pay: 'Carte' }).then(bk => { petals(screen, 30); toast(`Réservé · ${bk.code} · visible dans l’admin`, 'star', screen); closeAll(); tripSeg = 0; setTimeout(() => tab('trips'), 400); }).catch(() => { b.innerHTML = 'Réserver'; b.disabled = false; }); }, 700); };
     });
   }
 
@@ -450,12 +459,12 @@
         <div class="row sb rv"><span class="eyebrow">${code}</span>${statusChip(b.status)}</div>
         <h1 class="s24 xb rv" style="letter-spacing:-.02em">${esc(l.short)} · ${esc(l.city)}</h1>
         <div class="card row rv" style="padding:14px 4px">${[['Arrivée', dshort(b.start), '15:00'], ['Départ', dshort(b.end), '11:00'], ['Voyageurs', b.guests, money(b.total)]].map(([a, v, w], i) => `<div class="col f1" style="align-items:center;${i ? 'border-left:1px solid var(--line)' : ''}"><span class="muted s12">${a}</span><b class="s15">${v}</b><span class="muted s12">${w}</span></div>`).join('')}</div>
-        ${b.status === 'confirmed' && !past ? `<div class="card col g10 rv" style="padding:16px"><b class="s16">${ic('key', 18)} Instructions d’arrivée</b><p class="s14 muted" style="line-height:1.5">La boîte à clés est à droite de la porte bleue. Le code s’affiche ici 24 h avant l’arrivée.</p><div class="row g8">${'4821'.split('').map(c => `<span style="width:44px;height:52px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:22px;font-weight:800;filter:blur(${new Date(b.start) - new Date(today) > 864e5 ? 6 : 0}px)">${c}</span>`).join('')}</div></div>` : ''}
+        ${b.status === 'confirmed' && !past ? `<div class="card col g10 rv" style="padding:16px"><b class="s16">${ic('key', 18)} Instructions d’arrivée</b><p class="s14 muted" style="line-height:1.5">${esc(l.checkin || 'La boîte à clés est à droite de la porte bleue.')} Le code s’affiche ici 24 h avant l’arrivée. Adresse exacte : ${esc(l.short)}, ${esc(l.city)}.</p><div class="row g8">${'4821'.split('').map(c => `<span style="width:44px;height:52px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:22px;font-weight:800;filter:blur(${new Date(b.start) - new Date(today) > 864e5 ? 6 : 0}px)">${c}</span>`).join('')}</div></div>` : ''}
         ${b.status === 'pending' ? `<div class="row g10 rv" style="padding:14px;border-radius:14px;background:var(--wbg);color:var(--wfg)">${ic('clock', 20)}<span class="s13">En attente de ${esc(l.hostObj.short)}. Tu seras notifié dès sa réponse (mode hôte ou admin).</span></div>` : ''}
         ${disp ? `<div class="row g10 rv" style="padding:14px;border-radius:14px;background:${disp.status === 'open' ? 'var(--kbg)' : 'var(--okbg)'};color:${disp.status === 'open' ? 'var(--kfg)' : 'var(--okfg)'}">${ic('flag', 20)}<span class="s13"><b>Litige ${disp.id}</b> · ${disp.status === 'open' ? 'en cours de traitement par Darna' : 'résolu : ' + esc(disp.outcome)}</span></div>` : ''}
         <div class="card rv" style="height:180px;overflow:hidden;position:relative"><div class="tnmap" id="trmap" style="position:absolute;inset:0"></div><span class="badge" style="position:absolute;left:12px;bottom:12px;box-shadow:var(--sh1)">${ic('route', 12)} Tunis → ${esc(l.city)}</span></div>
         <div class="col g8 rv">
-          ${[['chat', 'Écrire à l’hôte', 'msg'], ['route', 'Itinéraire', 'dir'], ['calendar', 'Ajouter au calendrier', 'cal'], ['download', 'Télécharger la facture', 'inv']].map(([i, n, k]) => `<button class="row g14 rip box" data-k="${k}" style="padding:14px 16px;text-align:left">${ic(i, 20)}<span class="f1 s15 b">${n}</span>${ic('chev', 18)}</button>`).join('')}
+          ${[['chat', 'Écrire à l’hôte', 'msg'], ['route', 'Itinéraire (Google Maps)', 'dir'], ['calendar', 'Ajouter au calendrier (.ics)', 'cal'], ['download', 'Facture PDF', 'inv'], ['share', 'Partager le voyage', 'share'], ...(!past && ['confirmed', 'pending'].includes(b.status) ? [['edit', 'Modifier les dates', 'move']] : [])].map(([i, n, k]) => `<button class="row g14 rip box" data-k="${k}" style="padding:14px 16px;text-align:left">${ic(i, 20)}<span class="f1 s15 b">${n}</span>${ic('chev', 18)}</button>`).join('')}
           ${past && b.status !== 'cancelled' && !reviewed ? `<button class="btn btn-o btn-w" data-k="review">${ic('star', 18)} Laisser un avis</button>` : ''}
           ${!past && b.status !== 'cancelled' && !disp ? `<button class="btn btn-l btn-w" data-k="dispute">${ic('flag', 18)} Signaler un problème</button>` : ''}
           ${!past && ['confirmed', 'pending'].includes(b.status) ? `<button class="btn btn-r btn-w" data-k="cancel">Annuler la réservation</button>` : ''}
@@ -466,9 +475,11 @@
       p.addEventListener('click', (e) => {
         const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
         if (k === 'msg') { const th = S().threads.find(t2 => t2.with === l.host && t2.guest === S().me); th ? openChat(th.id) : toast('Conversation introuvable', 'chat', screen); }
-        if (k === 'dir') toast('Itinéraire ouvert dans Maps', 'route', screen);
-        if (k === 'cal') toast('Ajouté à ton calendrier', 'calendar', screen);
-        if (k === 'inv') toast(`Facture ${code}.pdf envoyée par e-mail`, 'file', screen);
+        if (k === 'dir') { const [lon, lat] = St.CITIES[l.city]; window.open(Docs.mapsUrl(lat, lon), '_blank', 'noopener'); }
+        if (k === 'cal') { Docs.download(`darna-${code}.ics`, 'text/calendar', Docs.ics({ uid: code, title: `Séjour Darna · ${l.short}`, start: b.start, end: b.end, place: `${l.short}, ${l.city}, Tunisie`, desc: `Réservation ${code} · arrivée 15:00, départ 11:00` })); toast('Fichier calendrier téléchargé (.ics)', 'calendar', screen); }
+        if (k === 'inv') { Docs.download(`facture-${code}.pdf`, 'application/pdf', Docs.invoice(b, l, St.userName(b.guest), S().settings)); toast(`Facture ${code}.pdf téléchargée`, 'file', screen); }
+        if (k === 'share') Docs.share({ title: 'Mon séjour Darna', text: `${l.short} à ${l.city}, du ${dshort(b.start)} au ${dshort(b.end)}`, url: location.origin + location.pathname.replace('app.html', 'web.html') + '#room-' + l.id }, `Mon séjour Darna : ${l.short} à ${l.city}, du ${dshort(b.start)} au ${dshort(b.end)}`).then(r => r === 'copied' && toast('Détails du voyage copiés', 'share', screen));
+        if (k === 'move') datesSheet(() => St.changeDates(code, U.start, U.end).then(r => { back(); setTimeout(() => openTrip(code), 500); toast(r.diff > 0 ? `Dates modifiées · ${money(r.diff)} à régler` : r.diff < 0 ? `Dates modifiées · ${money(-r.diff)} remboursés` : 'Dates modifiées', 'calendar', screen); }).catch(() => { }));
         if (k === 'review') reviewSheet(b);
         if (k === 'dispute') disputeSheet(b);
         if (k === 'cancel') cancelSheet(b);
@@ -486,7 +497,7 @@
     const s = sheet(`<div class="sh-title"><b class="s20">Ton avis sur ${esc(l.short)}</b></div><div class="row g8 stars-in center" id="rs">${[1, 2, 3, 4, 5].map(i => `<button class="on" data-r="${i}" aria-label="${i} étoiles">★</button>`).join('')}</div>
       <div class="fld" style="margin-top:16px"><label for="rtxt">Ton commentaire</label><textarea id="rtxt" rows="4" placeholder="Qu’as-tu aimé ? L’accueil, la propreté, l’emplacement…"></textarea></div>`,
       `<button class="b u" data-k="x">Plus tard</button><button class="btn btn-o" data-k="send">Publier l’avis</button>`);
-    s.addEventListener('click', (e) => { const st = e.target.closest('[data-r]'); if (st) { r = +st.dataset.r; $$('[data-r]', s).forEach(x => x.classList.toggle('on', +x.dataset.r <= r)); } const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'x') closeSheet(); if (k === 'send') { const txt = $('#rtxt', s).value.trim() || 'Super séjour, je recommande !'; St.review(b.lid, r, txt); S().reviews[0].code = b.code; St.setPref('recent', S().prefs.recent); closeSheet(); back(); renderTrips(); petals(screen, 20); toast('Merci ! Avis publié sur l’annonce', 'star', screen); } });
+    s.addEventListener('click', (e) => { const st = e.target.closest('[data-r]'); if (st) { r = +st.dataset.r; $$('[data-r]', s).forEach(x => x.classList.toggle('on', +x.dataset.r <= r)); } const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'x') closeSheet(); if (k === 'send') { const txt = $('#rtxt', s).value.trim() || 'Super séjour, je recommande !'; St.review(b.code, r, txt); closeSheet(); back(); renderTrips(); petals(screen, 20); toast('Merci ! Avis publié sur l’annonce', 'star', screen); } });
   }
   function disputeSheet(b) {
     let reason = '';
@@ -494,25 +505,27 @@
       <div class="col g8" style="margin-top:14px">${['Logement non conforme', 'Équipement en panne', 'Propreté', 'Problème d’accès', 'Autre'].map(n => `<button class="pay-opt" data-rs="${n}"><b class="s14">${n}</b><span class="radio"></span></button>`).join('')}</div>
       <div class="fld" style="margin-top:14px"><label for="dtxt">Décris le problème</label><textarea id="dtxt" rows="3" placeholder="Ex : la climatisation ne fonctionne pas."></textarea></div>`,
       `<button class="b u" data-k="x">Annuler</button><button class="btn btn-d" data-k="send">Envoyer au support</button>`);
-    s.addEventListener('click', (e) => { const r2 = e.target.closest('[data-rs]'); if (r2) { reason = r2.dataset.rs; $$('[data-rs]', s).forEach(x => x.classList.toggle('on', x === r2)); } const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'x') closeSheet(); if (k === 'send') { if (!reason) return toast('Choisis un motif', 'info', screen); const id = St.dispute(b.code, reason, $('#dtxt', s).value.trim() || reason); closeSheet(); back(); setTimeout(() => openTrip(b.code), 600); toast(`Litige ${id} ouvert · visible dans l’admin`, 'flag', screen); } });
+    s.addEventListener('click', (e) => { const r2 = e.target.closest('[data-rs]'); if (r2) { reason = r2.dataset.rs; $$('[data-rs]', s).forEach(x => x.classList.toggle('on', x === r2)); } const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'x') closeSheet(); if (k === 'send') { if (!reason) return toast('Choisis un motif', 'info', screen); St.dispute(b.code, reason, $('#dtxt', s).value.trim() || reason).then(id => { closeSheet(); back(); setTimeout(() => openTrip(b.code), 600); toast(`Litige ${id} ouvert · visible dans l’admin`, 'flag', screen); }).catch(() => { }); } });
   }
 
   /* ---------- chat ---------- */
   const REPLIES = ['Avec plaisir !', 'Bien sûr, je t’envoie ça tout de suite.', 'Mar7ba bik, à très bientôt !', 'Oui, le petit-déjeuner tunisien est inclus chaque matin.', 'Je t’attendrai à l’entrée de la médina.'];
-  function chatMsgs(th) { return `<span class="muted s12" style="text-align:center">Conversation</span>${th.msgs.map(m => `<div class="bub ${m.f === 'guest' ? 'out' : 'in'}">${m.f !== 'guest' && th.with === 'support' ? '<small>Darna Support</small>' : ''}${esc(m.t)}</div>`).join('')}`; }
-  function openChat(id) {
-    const th = S().threads.find(x => x.id === id); if (!th) return; St.readThread(id, 'guest'); chatOpen = id; const l = th.lid && St.listing(th.lid);
-    const html = `<div class="ptop" style="border-bottom:1px solid var(--line)"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><span class="av" style="background:${thAv(th)}">${th.with === 'support' ? ic('chat', 18) : thName(th)[0]}</span><div class="col f1"><b>${thName(th)}</b><span class="s12" style="color:var(--green)">● ${th.with === 'support' ? 'Agents en ligne · réponse depuis l’admin' : 'En ligne'}</span></div></div>
+  function chatMsgs(th, as = 'guest') { return `<span class="muted s12" style="text-align:center">Conversation</span>${th.msgs.map(m => `<div class="bub ${(m.f === 'guest') === (as === 'guest') ? 'out' : 'in'}">${m.f !== 'guest' && th.with === 'support' ? '<small>Darna Support</small>' : ''}${esc(m.t)}</div>`).join('')}`; }
+  let chatAs = 'guest';
+  function openChat(id, as = 'guest') {
+    const th = S().threads.find(x => x.id === id); if (!th) return; St.readThread(id, as); chatOpen = id; chatAs = as; const l = th.lid && St.listing(th.lid);
+    const html = `<div class="ptop" style="border-bottom:1px solid var(--line)"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><span class="av" style="background:${thAv(th)}">${th.with === 'support' ? ic('chat', 18) : thName(th)[0]}</span><div class="col f1"><b>${as === 'host' ? esc(St.userName(th.guest)) + ' · voyageur' : thName(th)}</b><span class="s12" style="color:var(--green)">● ${th.with === 'support' ? 'Agents en ligne · réponse depuis l’admin' : as === 'host' ? 'Tu réponds en tant qu’hôte' : 'En ligne'}</span></div></div>
       ${l ? `<button class="row g10 rip" data-open="${l.id}" style="margin:10px 14px 0;padding:10px;border-radius:14px;background:var(--soft);text-align:left;width:calc(100% - 28px)"><img src="${l.photos[0]}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover"><span class="col f1"><b class="s13">${esc(l.short)}</b><span class="muted s12">${esc(l.city)}</span></span>${ic('chev', 16)}</button>` : ''}
-      <div class="col g10" id="msgs" style="padding:16px 14px 60px;min-height:calc(100% - 200px)">${chatMsgs(th)}</div>
+      <div class="col g10" id="msgs" style="padding:16px 14px 60px;min-height:calc(100% - 200px)">${chatMsgs(th, as)}</div>
       <div style="position:sticky;bottom:0;z-index:5;padding:8px 12px 30px;background:var(--card);border-top:1px solid var(--line)"><div class="row g6" style="overflow-x:auto;padding-bottom:8px;scrollbar-width:none">${['Merci !', 'Heure d’arrivée ?', 'Parking ?', 'Wi-Fi ?'].map(q => `<button class="chip" data-q="${q}">${q}</button>`).join('')}</div><div class="row g8"><input id="msgin" placeholder="Écris un message…" aria-label="Message" style="flex:1;height:46px;border-radius:23px;border:1.5px solid var(--line);padding:0 16px;outline:0;background:var(--bg)"><button class="icon-btn" id="sendb" aria-label="Envoyer" style="background:var(--blue);color:#fff;width:46px;height:46px">${ic('send', 18)}</button></div></div>`;
     push(html, (p) => {
       p.dataset.chat = id; const box = $('#msgs', p), inp = $('#msgin', p);
       const scroll = () => p.scrollTo({ top: p.scrollHeight, behavior: 'smooth' });
       const send = (txt) => {
-        if (!txt.trim()) return; St.send(id, 'guest', txt.trim()); box.insertAdjacentHTML('beforeend', `<div class="bub out">${esc(txt)}</div>`); inp.value = ''; scroll();
-        if (th.with !== 'support') { setTimeout(() => { box.insertAdjacentHTML('beforeend', `<div class="typing"><i></i><i></i><i></i></div>`); scroll(); }, 500); setTimeout(() => { $('.typing', box)?.remove(); St.send(id, 'host', REPLIES[Math.floor(Math.random() * REPLIES.length)]); St.readThread(id, 'guest'); box.innerHTML = chatMsgs(S().threads.find(x => x.id === id)); scroll(); }, 1900); }
-        else { box.insertAdjacentHTML('beforeend', `<div class="typing"><i></i><i></i><i></i></div>`); scroll(); }
+        if (!txt.trim()) return; St.send(id, as, txt.trim()); box.insertAdjacentHTML('beforeend', `<div class="bub out">${esc(txt)}</div>`); inp.value = ''; scroll();
+        if (as === 'host') return;
+        if (th.with !== 'support' && St.mode === 'local') { setTimeout(() => { box.insertAdjacentHTML('beforeend', `<div class="typing"><i></i><i></i><i></i></div>`); scroll(); }, 500); setTimeout(() => { $('.typing', box)?.remove(); St.send(id, 'host', REPLIES[Math.floor(Math.random() * REPLIES.length)]); St.readThread(id, 'guest'); box.innerHTML = chatMsgs(S().threads.find(x => x.id === id)); scroll(); }, 1900); }
+        else if (th.with === 'support') { box.insertAdjacentHTML('beforeend', `<div class="typing"><i></i><i></i><i></i></div>`); scroll(); }
       };
       $('#sendb', p).onclick = () => send(inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') send(inp.value); };
       p.addEventListener('click', (e) => { const q = e.target.closest('[data-q]'); if (q) send(q.dataset.q); });
@@ -543,6 +556,7 @@
   /* ---------- host mode ---------- */
   let hostTab = 0;
   function openHost() {
+    if (St.mode === 'server' && !S().hostMe) return loginSheet(openHost, 'selma@darna.tn', 'Le mode hôte utilise un compte hôte. Pour la démo, connecte-toi avec Selma (son mot de passe est déjà rempli).');
     push(`<div id="hostwrap"></div>`, (p) => { p.dataset.host = 1; renderHost(p); $('#sbar').classList.add('light'); p.addEventListener('scroll', () => $('#sbar').classList.toggle('light', p.scrollTop < 200)); });
   }
   function renderHost(p) {
@@ -554,8 +568,8 @@
         <p class="s14" style="opacity:.8;margin-top:18px">Sbah el khir, ${H.short}</p><h1 class="s28 xb" style="letter-spacing:-.03em">Ton activité</h1>
         <div style="margin-top:14px;padding:18px;border-radius:22px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15)"><span class="s13" style="opacity:.8">Versements prévus (après ${S().settings.hostFee} % de commission)</span><b style="display:block;font-size:34px;letter-spacing:-.03em" data-count="${payout}" data-suffix=" DT">0</b><span class="s13" style="color:#9ff0c4">${bk.length} réservations · ${req.length} demande(s) en attente</span>
           <svg class="spark-line" viewBox="0 0 300 70" style="width:100%;height:70px;margin-top:8px" aria-hidden="true"><defs><linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B33D" stop-opacity=".55"/><stop offset="1" stop-color="#F2B33D" stop-opacity="0"/></linearGradient></defs><path class="a" d="M0 56 C30 52 40 42 60 44 S100 30 120 34 160 20 180 24 220 10 240 14 280 4 300 6 V70H0Z" fill="url(#hg2)"/><path class="l" d="M0 56 C30 52 40 42 60 44 S100 30 120 34 160 20 180 24 220 10 240 14 280 4 300 6" stroke="#F2B33D" stroke-width="3" fill="none"/></svg></div></div>
-      <div style="margin-top:-46px;padding:0 18px"><div class="seg" id="hseg" style="background:var(--card);box-shadow:var(--sh2)"><i class="ind" style="background:var(--soft)"></i>${['Aujourd’hui', `Demandes${req.length ? ' · ' + req.length : ''}`, 'Annonces'].map((n, i) => `<button class="${i === hostTab ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-      <div style="padding:16px 18px 40px" class="col g14" id="hbody">${[hostToday, hostReq, hostListings][hostTab](bk, mine, req)}</div>`;
+      <div style="margin-top:-46px;padding:0 18px"><div class="seg" id="hseg" style="background:var(--card);box-shadow:var(--sh2)"><i class="ind" style="background:var(--soft)"></i>${['Aujourd’hui', `Demandes${req.length ? ' · ' + req.length : ''}`, 'Annonces', 'Messages'].map((n, i) => `<button class="${i === hostTab ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+      <div style="padding:16px 18px 40px" class="col g14" id="hbody">${[hostToday, hostReq, hostListings, hostMsgs][hostTab](bk, mine, req)}</div>`;
     reveal(p); setTimeout(() => countUp(p), 250); segInit($('#hseg', p), (i) => { hostTab = i; renderHost(p); });
   }
   function hostToday(bk) {
@@ -573,7 +587,7 @@
   }
   function hostListings(bk, mine) {
     return `${mine.map(l => `<div class="card col g10 rv" style="padding:12px"><div class="row g12"><img src="img/${l.photos[0].split('/').pop()}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover"><div class="col f1"><b class="s14">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${l.r ? String(l.r).replace('.', ',') + ' ★' : 'nouveau'}</span>${statusChip(l.status)}</div></div>
-        ${l.status === 'active' || l.status === 'paused' ? `<div class="row g8"><div class="step"><button data-hp="-10" data-id="${l.id}" aria-label="Baisser le prix">${ic('minus', 16)}</button><b class="tnum" style="min-width:70px">${money(l.p)}</b><button data-hp="10" data-id="${l.id}" aria-label="Augmenter le prix">${ic('plus', 16)}</button></div><span class="f1"></span><span class="s12 muted">${l.status === 'active' ? 'En ligne' : 'En pause'}</span><button class="sw ${l.status === 'active' ? 'on' : ''}" data-hpause="${l.id}" aria-label="Annonce en ligne"></button></div>` : l.status === 'pending' ? `<span class="s13 muted">${ic('clock', 14)} En cours de vérification par l’équipe Darna (admin)</span>` : ''}</div>`).join('')}
+        ${l.status === 'active' || l.status === 'paused' ? `<div class="row g8"><div class="step"><button data-hp="-10" data-id="${l.id}" aria-label="Baisser le prix">${ic('minus', 16)}</button><b class="tnum" style="min-width:70px">${money(l.p)}</b><button data-hp="10" data-id="${l.id}" aria-label="Augmenter le prix">${ic('plus', 16)}</button></div><span class="f1"></span><span class="s12 muted">${l.status === 'active' ? 'En ligne' : 'En pause'}</span><button class="sw ${l.status === 'active' ? 'on' : ''}" data-hpause="${l.id}" aria-label="Annonce en ligne"></button></div><button class="btn btn-l btn-sm" data-hcal="${l.id}">${ic('calendar', 15)} Calendrier, séjour minimum et arrivée${l.minNights > 1 ? ' · ' + l.minNights + ' nuits min.' : ''}${l.weekend ? ' · week-end +' + l.weekend + ' %' : ''}</button>` :l.status === 'pending' ? `<span class="s13 muted">${ic('clock', 14)} En cours de vérification par l’équipe Darna (admin)</span>` : ''}</div>`).join('')}
       <button class="btn btn-d btn-w rv" data-hk="wizard">${ic('plus', 18)} Ajouter un logement</button>`;
   }
   /* add-listing wizard → creates a pending listing that appears in admin moderation */
@@ -615,11 +629,51 @@
         if (W.step < steps.length - 1) { W.step++; render(); return; }
         if (W.t.trim().length < 6) { toast('Donne un titre d’au moins 6 caractères', 'edit', screen); $('#wt', p).focus(); return; }
         const cat = W.am.includes('piscine') ? ['piscine'] : W.am.includes('mer') ? ['mer'] : /Ghorfa/.test(W.type) ? ['desert'] : /Chalet/.test(W.type) ? ['nature'] : ['medina'];
-        St.addListing({ t: W.t.trim(), short: W.t.trim().split(',')[0].slice(0, 28), city: W.city, type: W.type, cat, p: W.p, g: W.g, bd: W.bd, bt: W.bt, am: W.am, photos: W.photos, instant: W.instant });
-        back(); hostTab = 2; setTimeout(() => { renderHost(); petals(screen, 24); toast('Envoyée ! L’équipe Darna la vérifie (admin)', 'check', screen); }, 400);
+        St.addListing({ t: W.t.trim(), short: W.t.trim().split(',')[0].slice(0, 28), city: W.city, type: W.type, cat, p: W.p, g: W.g, bd: W.bd, bt: W.bt, am: W.am, photos: W.photos, instant: W.instant, minNights: W.min, checkin: W.checkin })
+          .then(() => { back(); hostTab = 2; setTimeout(() => { renderHost(); petals(screen, 24); toast('Envoyée ! L’équipe Darna la vérifie (admin)', 'check', screen); }, 400); }).catch(() => { });
       }
     });
     render();
+  }
+
+  function hostMsgs() {
+    const T = S().threads.filter(t => t.with === S().hostMe);
+    return T.length ? T.map(th => { const last = th.msgs[th.msgs.length - 1] || { t: '' }; const l = th.lid && St.listing(th.lid); return `<button class="card row g12 rv rip" data-hchat="${th.id}" style="padding:12px;text-align:left"><span class="av" style="background:var(--deep)">${esc(St.userName(th.guest)[0])}</span><span class="col f1"><b class="s14">${esc(St.userName(th.guest))}</b><span class="muted s12 ell">${esc(last.t)}</span>${l ? `<span class="s12" style="color:var(--blue);font-weight:700">${esc(l.short)}</span>` : ''}</span>${th.hostUnread ? `<b class="dotn">${th.hostUnread}</b>` : ''}</button>`; }).join('') : `<div class="empty rv"><div class="ill">${ic('chat', 42)}</div><b class="s18">Aucun message</b><p class="muted s14" style="margin-top:6px">Les questions des voyageurs arrivent ici.</p></div>`;
+  }
+  /* host calendar: blocked dates, minimum stay, weekend price, check-in instructions */
+  function hostCalendar(lid) {
+    const l = St.listing(lid); let sel = new Set(), min = l.minNights || 1, wk = l.weekend || 0;
+    const month = (k) => { const t0 = new Date(St.day(0)), m = new Date(t0.getFullYear(), t0.getMonth() + k, 1), first = (m.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); const bk = new Set(); S().bookings.filter(b => b.lid === lid && ['confirmed', 'pending'].includes(b.status)).forEach(b => { for (let d = new Date(b.start + 'T00:00:00Z'); d < new Date(b.end + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) bk.add(d.toISOString().slice(0, 10)); }); const bl = new Set((S().blocks || []).filter(x => x.lid === lid).map(x => x.day));
+      let h = `<b class="s15" style="display:block;margin:12px 0 8px">${['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][m.getMonth()]} ${m.getFullYear()}</b><div class="cal-h">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal">${'<span></span>'.repeat(first)}`;
+      for (let d = 1; d <= days; d++) { const dt = new Date(m.getFullYear(), m.getMonth(), d), iso = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), past = iso < St.day(0); const st = bk.has(iso) ? 'background:var(--bluesoft);color:var(--blue);font-weight:800' : bl.has(iso) ? 'background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 4px,var(--card) 4px,var(--card) 8px);text-decoration:line-through' : ''; h += `<button ${past || bk.has(iso) ? 'disabled' : `data-hd="${iso}"`} style="${st};${sel.has(iso) ? 'outline:2px solid var(--ink);outline-offset:-3px;border-radius:10px' : ''};${past ? 'opacity:.35' : ''}">${d}</button>`; }
+      return h + '</div>'; };
+    const s = sheet(`<div class="sh-title"><b class="s20">Calendrier · ${esc(l.short)}</b></div><div class="row g12 s12 muted wrap"><span class="row g6"><i style="width:14px;height:14px;border-radius:4px;background:var(--bluesoft)"></i>Réservé</span><span class="row g6"><i style="width:14px;height:14px;border-radius:4px;background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 3px,var(--card) 3px,var(--card) 6px);border:1px solid var(--line)"></i>Bloqué</span><span>Touche des jours puis « Bloquer » ou « Débloquer »</span></div><div id="hcal">${month(0)}${month(1)}</div>
+      <div class="row g8" style="margin:12px 0 18px"><button class="btn btn-l btn-sm f1" data-hb="0">Débloquer</button><button class="btn btn-d btn-sm f1" data-hb="1">Bloquer les jours choisis</button></div>
+      <div class="row sb" style="padding:12px 0;border-top:1px solid var(--line)"><div class="col"><b class="s15">Séjour minimum</b><span class="muted s13">Nombre de nuits</span></div><div class="step"><button data-hm="-1" aria-label="Moins">${ic('minus', 16)}</button><b id="hmin">${min}</b><button data-hm="1" aria-label="Plus">${ic('plus', 16)}</button></div></div>
+      <div class="row sb" style="padding:12px 0;border-top:1px solid var(--line)"><div class="col"><b class="s15">Prix du week-end</b><span class="muted s13">Vendredi et samedi : <b id="hwkp">${money(Math.round(l.p * (1 + wk / 100)))}</b></span></div><div class="step"><button data-hw="-5" aria-label="Moins">${ic('minus', 16)}</button><b id="hwk">+${wk} %</b><button data-hw="5" aria-label="Plus">${ic('plus', 16)}</button></div></div>
+      <div class="fld" style="margin-top:8px"><label for="hci">Instructions d’arrivée (envoyées après confirmation)</label><textarea id="hci" rows="3" placeholder="Boîte à clés à droite de la porte bleue, code envoyé la veille.">${esc(l.checkin || '')}</textarea></div>`,
+      `<button class="b u" data-hk2="x">Fermer</button><button class="btn btn-b" data-hk2="save">Enregistrer</button>`, null, '92%');
+    s.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-hd]'); if (d) { const k = d.dataset.hd; sel.has(k) ? sel.delete(k) : sel.add(k); $('#hcal', s).innerHTML = month(0) + month(1); return; }
+      const hb = e.target.closest('[data-hb]'); if (hb) { if (!sel.size) return toast('Choisis d’abord des jours', 'calendar', screen); St.block(lid, [...sel], hb.dataset.hb === '1'); sel = new Set(); setTimeout(() => $('#hcal', s).innerHTML = month(0) + month(1), 60); toast(hb.dataset.hb === '1' ? 'Jours bloqués · invisibles pour les voyageurs' : 'Jours débloqués', 'calendar', screen); return; }
+      const hm = e.target.closest('[data-hm]'); if (hm) { min = Math.max(1, Math.min(30, min + +hm.dataset.hm)); $('#hmin', s).textContent = min; return; }
+      const hw = e.target.closest('[data-hw]'); if (hw) { wk = Math.max(0, Math.min(60, wk + +hw.dataset.hw)); $('#hwk', s).textContent = '+' + wk + ' %'; $('#hwkp', s).textContent = money(Math.round(l.p * (1 + wk / 100))); return; }
+      const k = e.target.closest('[data-hk2]')?.dataset.hk2; if (k === 'x') closeSheet(); if (k === 'save') { St.updateListing(lid, { minNights: min, weekend: wk, checkin: $('#hci', s).value.trim().slice(0, 500) }); closeSheet(); renderHost(); toast('Calendrier et règles enregistrés', 'check', screen); }
+    });
+  }
+  /* sign in / sign up (server mode) */
+  function loginSheet(after, preset, why) {
+    if (St.mode !== 'server') { after && after(); return; }
+    let signup = false;
+    const s = sheet(`<div class="sh-title"><b class="s24" style="letter-spacing:-.02em">${why ? 'Compte hôte requis' : 'Connexion'}</b><button aria-label="Fermer" data-lk="x">${ic('x', 22)}</button></div>
+      ${why ? `<p class="muted s14" style="margin-bottom:12px">${esc(why)}</p>` : '<p class="muted s14" style="margin-bottom:12px">Un seul compte pour l’app et le site Darna.</p>'}
+      <form id="lf" class="col g10"><div class="fld" id="nmf" style="display:none"><label for="lnm">Nom complet</label><input id="lnm" autocomplete="name"></div><div class="fld"><label for="lem">E-mail</label><input id="lem" type="email" autocomplete="email" value="${esc(preset || '')}"></div><div class="fld"><label for="lpw">Mot de passe</label><input id="lpw" type="password" autocomplete="current-password" value="${preset ? 'darna2027' : ''}"></div>
+      <button class="btn btn-o btn-w" id="lgo">Se connecter</button></form>
+      <button class="b u s14" data-lk="toggle" style="margin-top:12px">Pas de compte ? Inscris-toi</button>
+      <p class="eyebrow" style="margin:18px 0 8px">Comptes de démo · mot de passe darna2027</p><div class="row g8 wrap">${[['amine@darna.tn', 'Amine · voyageur'], ['clara@darna.tn', 'Clara · voyageuse'], ['selma@darna.tn', 'Selma · hôte']].map(([e, n]) => `<button class="chip" data-demo="${e}">${n}</button>`).join('')}</div>`, null, null, '80%');
+    const go = (email, pw) => { const b = $('#lgo', s); b.innerHTML = '<span class="spin"></span>'; (signup ? St.signup($('#lnm', s).value, email, pw) : St.login(email, pw)).then(() => { closeSheet(); renderAll(); toast(`Ahla bik ${esc((St.me || {}).name || '')} !`, 'user', screen); after && setTimeout(after, 350); }).catch(e => { b.textContent = signup ? 'Créer mon compte' : 'Se connecter'; toast(e.message, 'lock', screen); }); };
+    $('#lf', s).onsubmit = (e) => { e.preventDefault(); go($('#lem', s).value, $('#lpw', s).value); };
+    s.addEventListener('click', (e) => { const d = e.target.closest('[data-demo]'); if (d) { $('#lem', s).value = d.dataset.demo; $('#lpw', s).value = 'darna2027'; signup = false; go(d.dataset.demo, 'darna2027'); } const k = e.target.closest('[data-lk]')?.dataset.lk; if (k === 'x') closeSheet(); if (k === 'toggle') { signup = !signup; $('#nmf', s).style.display = signup ? '' : 'none'; $('#lgo', s).textContent = signup ? 'Créer mon compte' : 'Se connecter'; e.target.textContent = signup ? 'Déjà un compte ? Connecte-toi' : 'Pas de compte ? Inscris-toi'; } });
   }
 
   /* ---------- onboarding & splash ---------- */
@@ -653,7 +707,9 @@
       const cat = e.target.closest('[data-cat]'); if (cat) { U.cat = cat.dataset.cat; $$('.cat', screen).forEach(c => c.classList.toggle('on', c === cat)); moveUline(); setTimeout(refreshList, 220); return; }
       const dest = e.target.closest('[data-city]'); if (dest) { U.city = dest.dataset.city; afterSearch(); return; }
       const ex = e.target.closest('[data-exp]'); if (ex) { if (curSheet) closeSheet(); return openExp(+ex.dataset.exp); }
-      const xc = e.target.closest('[data-xcancel]'); if (xc) { St.cancelExp(xc.dataset.xcancel); renderTrips(); toast('Expérience annulée · remboursée', 'check', screen); return; }
+      const hc = e.target.closest('[data-hchat]'); if (hc) return openChat(hc.dataset.hchat, 'host');
+      const hcal = e.target.closest('[data-hcal]'); if (hcal) return hostCalendar(+hcal.dataset.hcal);
+      const xc = e.target.closest('[data-xcancel]'); if (xc) { St.cancelExp(xc.dataset.xcancel).then(rf => { renderTrips(); toast(rf ? `Expérience annulée · ${money(rf)} remboursés` : 'Annulée moins de 24 h avant : non remboursée', 'check', screen); }).catch(() => { }); return; }
       const op = e.target.closest('[data-open]'); if (op && !e.target.closest('.car[data-dragged]') && !e.target.closest('.car-nav')) { if (curSheet) closeSheet(); openListing(+op.dataset.open, $('.car', op) || op.querySelector('img') || op); return; }
       const ch = e.target.closest('[data-chat]'); if (ch && !e.target.closest('.push')) return openChat(ch.dataset.chat);
       const tr = e.target.closest('[data-trip]'); if (tr) return openTrip(tr.dataset.trip);
@@ -674,11 +730,12 @@
         amen: () => { const l = St.listing(+a.dataset.id); sheet(`<div class="sh-title"><b class="s20">Équipements</b></div><div class="col g16">${l.am.map(k => `<div class="row g14 s15">${ic(St.AMEN[k][0], 24)}${St.AMEN[k][1]}</div>`).join('')}</div>`, null, null, '60%'); },
         report: () => toast('Merci, notre équipe va vérifier cette annonce', 'flag', screen),
         hostmode: openHost, sec: () => toast('Double authentification activée', 'shield', screen),
-        hostchat: () => { const l = St.listing(+a.dataset.id); let th = S().threads.find(x => x.with === l.host && x.guest === S().me); if (!th) { S().threads.unshift({ id: 't-' + l.host, with: l.host, guest: S().me, lid: l.id, msgs: [{ f: 'host', t: `Bonjour ! Merci pour ton intérêt pour ${l.short}. Une question ?`, at: St.day(0) }], unread: 0 }); St.setPref('lang', S().prefs.lang); th = S().threads[0]; } openChat(th.id); },
+        hostchat: () => { if (St.needsLogin()) return loginSheet(); St.openThread(+a.dataset.id).then(id => openChat(id)).catch(() => { }); },
+        login: () => loginSheet(), logout: () => St.logout().then(() => { toast('Déconnecté', 'logout', screen); closeAll(); tab('explore'); }),
         support: () => openChat('t-support'), theme: () => setPref('theme', S().prefs.theme === 'dark' ? 'light' : 'dark'),
         replay: () => { St.setPref('onboarded', false); onboarding(); },
         install: () => { const bip = window.__bip; if (bip) { bip.prompt(); bip.userChoice.then(r => toast(r.outcome === 'accepted' ? 'Darna installée sur ton téléphone' : 'Installation annulée', 'download', screen)); window.__bip = null; } else toast('iPhone : Partager › Sur l’écran d’accueil. Android : menu › Installer', 'download', screen); },
-        resetdemo: () => { St.reset(); toast('Données de démo réinitialisées', 'refresh', screen); renderAll(); },
+        resetdemo: () => { St.reset().then(() => { toast('Données de démo réinitialisées', 'refresh', screen); renderAll(); }).catch(() => toast('Réservé à l’administrateur', 'lock', screen)); },
         zin: () => $('#appmap').zoomBy(.7), zout: () => $('#appmap').zoomBy(1.4), recenter: () => mapApi.flyTo(345, 455, 470)
       }[act] || (() => { }))();
     });
@@ -693,10 +750,11 @@
     screen.addEventListener('pointerup', (e) => { if (sx !== null && e.clientX - sx > 80) back(); sx = null; });
     /* live updates from web.html / admin.html */
     St.on((evt, local) => {
+      if (evt.type === 'error') { if (evt.status === 401) loginSheet(); else toast(esc(evt.text), 'alert', screen); return; }
       badges(); if (local) return;
       renderExplore(); renderFavs(); renderTrips(); renderInbox(); if (U.tab === 'profile') renderProfile();
       if ($('[data-host]', screen)) renderHost();
-      if (chatOpen) { const p = $(`[data-chat="${chatOpen}"]`, screen); const th = S().threads.find(x => x.id === chatOpen); if (p && th) { $('#msgs', p).innerHTML = chatMsgs(th); St.readThread(chatOpen, 'guest'); p.scrollTo({ top: p.scrollHeight, behavior: 'smooth' }); } }
+      if (chatOpen) { const p = $(`[data-chat="${chatOpen}"]`, screen); const th = S().threads.find(x => x.id === chatOpen); if (p && th) { $('#msgs', p).innerHTML = chatMsgs(th, chatAs); if ((chatAs === 'guest' ? th.unread : th.hostUnread)) St.readThread(chatOpen, chatAs); p.scrollTo({ top: p.scrollHeight, behavior: 'smooth' }); } }
       if (evt.text) live(screen, evt.text);
     });
   }

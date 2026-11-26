@@ -73,7 +73,10 @@
 </main>
 <div id="intro" aria-hidden="true"></div>
 <script src="shared/geo.js"></script>
+<script src="shared/seed.js"></script>
+<script src="shared/domain.js"></script>
 <script src="shared/store.js"></script>
+<script src="shared/docs.js"></script>
 <script src="shared/fx.js"></script>
 <script>
 (function(){
@@ -97,7 +100,7 @@
   const K = { book:'calendar', list:'home', kyc:'shield', ok:'check', ko:'x', chat:'chat', flag:'flag', star:'star', tag:'tag', settings:'settings' };
   function stats(){ const k = Store.kpis(); $('#stats').innerHTML = [[k.active,'logements en ligne'],[k.bookings,'réservations'],[k.gmv,'DT de volume'],[k.pending,'annonces à modérer']].map(([v,l])=>`<div class="stat"><b data-count="${v}">${fmt(v)}</b><span class="s13" style="color:#9fbccb">${l}</span></div>`).join('');
     $('#feed').innerHTML = Store.s.activity.slice(0,6).map(a=>`<div class="it">${ic(K[a.k]||'activity',16)}<span class="f1">${esc(a.t)}</span><span class="s12" style="color:#9fbccb">${ago(a.at)}</span></div>`).join(''); }
-  stats(); reveal(document); Store.on(()=>{ stats(); countUp($('#stats')); });
+  Store.ready.then(() => { stats(); reveal(document); Store.on(()=>{ stats(); countUp($('#stats')); }); });
   $('#replay').onclick = intro; $('#reset').onclick = ()=>{ Store.reset(); FX.toast('Données réinitialisées','refresh'); };
   intro(); FX.suite('index');
 })();

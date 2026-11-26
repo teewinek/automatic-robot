@@ -35,7 +35,10 @@
   </div>
 </div>
 <script src="shared/geo.js"></script>
+<script src="shared/seed.js"></script>
+<script src="shared/domain.js"></script>
 <script src="shared/store.js"></script>
+<script src="shared/docs.js"></script>
 <script src="shared/fx.js"></script>
 <script src="app/app.js"></script>
 <script>
@@ -44,10 +47,10 @@
   $('#feat').innerHTML = [['shield','Logements vérifiés'],['map','Carte de toute la Tunisie'],['lock','Paiement en dinars sécurisé'],['activity','Synchronisé avec le site et l’admin']].map(([i,t])=>`<li><span>${ic(i,18)}</span>${t}</li>`).join('');
   const K = { book:'calendar', list:'home', kyc:'shield', ok:'check', ko:'x', chat:'chat', flag:'flag', star:'star', tag:'tag', settings:'settings' };
   const feed = () => { $('#feed').innerHTML = Store.s.activity.slice(0,8).map(a=>`<div class="it"><i>${ic(K[a.k]||'activity',15)}</i><div class="col"><span>${esc(a.t)}</span><span class="muted s12">${ago(a.at)}</span></div></div>`).join(''); };
-  feed(); Store.on(feed);
+  Store.ready.then(() => { feed(); Store.on(feed);
   function fit(){ const d=$('#device'); if (innerWidth<=520){ d.style.transform=''; return; } d.style.transform=`scale(${Math.min(1,(innerHeight-40)/844)})`; }
   addEventListener('resize', fit); fit();
-  DarnaApp.mount($('#screen'));
+  DarnaApp.mount($('#screen')); });
   if (innerWidth > 520) FX.suite('app');
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__bip = e; });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { try { navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch (e) {} }
