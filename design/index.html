@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Darna — Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/darna.css">
+</head>
+<body class="anim">
+<div class="wrap">
+  <div id="brand"></div>
+  <h2 class="sec-title">Application mobile</h2><p class="sec-sub">iOS & Android · 14 écrans clés</p>
+  <div class="phones" id="mobile"></div>
+  <h2 class="sec-title">Site web</h2><p class="sec-sub">darna.tn · voyageurs & hôtes</p>
+  <div class="col g40" id="web" style="gap:60px"></div>
+  <h2 class="sec-title">Back-office admin</h2><p class="sec-sub">admin.darna.tn · pilotage, modération, finance, support</p>
+  <div class="col" id="admin" style="gap:60px"></div>
+</div>
+<script src="assets/darna.js"></script>
+<script src="assets/mobile.js"></script>
+<script src="assets/web.js"></script>
+<script src="assets/admin.js"></script>
+<script>
+(function(){
+  const { C, ic, logo, wordmark, scene, tnMap } = window.Darna;
+  const sw = (n, hex, role, dark) => `<div class="col" style="border-radius:20px;overflow:hidden;background:#fff;box-shadow:var(--sh-1)"><div style="height:120px;background:${hex};padding:14px;color:${dark ? '#fff' : C.ink}" class="col sb"><b class="s13">${role}</b></div><div style="padding:12px 14px" class="col g2"><b class="s15">${n}</b><span class="muted s13">${hex}</span></div></div>`;
+  const brand = `<div class="shot" data-name="00-brand-charte"><div style="width:1440px;background:var(--jasmine);border-radius:28px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.12)">
+    <div class="row" style="background:${C.blue};color:#fff;padding:64px;gap:56px;position:relative;overflow:hidden">
+      <svg style="position:absolute;inset:0;opacity:.1" width="100%" height="100%" aria-hidden="true"><defs><pattern id="zb" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 0 56 28 28 56 0 28z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="28" cy="28" r="4" fill="#fff"/></pattern></defs><rect width="100%" height="100%" fill="url(#zb)"/></svg>
+      <div class="col g24" style="position:relative;flex:1">
+        <span class="badge" style="align-self:flex-start;background:${C.sahara}">CHARTE GRAPHIQUE · V1.0</span>
+        <div class="row g20">${logo(120, true)}<div class="col g8">${wordmark(96, '#fff')}<span class="ar" style="font-size:34px;font-weight:800;color:#cfe0f7">دارنا</span></div></div>
+        <p class="s20" style="max-width:560px;line-height:1.5;opacity:.92">« Darna » veut dire <b>notre maison</b>. La plateforme tunisienne pour louer une dar, une villa, un houch ou une tente, partout en Tunisie, comme chez soi.</p>
+        <div class="row g12"><span class="chip" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">Tounes, kima f’darek.</span><span class="chip ar" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">تونس، كيما في دارك</span><span class="chip" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent">Tunisia, feel at home.</span></div>
+      </div>
+      <div class="col g16" style="position:relative;width:420px">
+        <div style="height:250px;border-radius:24px;overflow:hidden;background:#d6ecfa">${tnMap({ labels: ['Tunis', 'Bizerte', 'Hammamet', 'Sousse', 'Tabarka', 'Kairouan'], pins: [{ city: 'Sidi Bou Saïd', label: 'Darna', active: true }], zoom: { lon: 10.0, lat: 36.1, span: 3.6, ratio: .6 }, compass: false, labelScale: 1.1, pinScale: 1.2 })}</div>
+        <div class="row g12">${['sidi', 'sahara', 'djerba'].map(s => `<div class="f1" style="height:110px;border-radius:18px;overflow:hidden">${scene(s)}</div>`).join('')}</div>
+      </div>
+    </div>
+    <div style="padding:56px 64px" class="col g48" >
+      <div class="col g16"><b class="s24 xb">Le logo</b><p class="muted s16" style="max-width:820px;line-height:1.6">Une porte de Sidi Bou Saïd : l’arche blanche, la porte bleue et ses clous dorés. Le point rouge harissa du mot-symbole rappelle le drapeau. Zone de protection = la hauteur de l’arche ; taille minimale 24 px.</p>
+        <div class="row g20">${[[C.jasmine, false], [C.blue, true], [C.ink, true]].map(([bg, light]) => `<div class="row g14" style="background:${bg};border-radius:22px;padding:28px 36px;border:1px solid var(--line)">${logo(64, light && bg === C.blue)}${wordmark(48, light ? '#fff' : C.blue)}</div>`).join('')}<div class="row g16" style="background:#fff;border-radius:22px;padding:28px 36px;border:1px solid var(--line)">${[64, 44, 28].map(s => logo(s)).join('')}</div></div></div>
+      <div class="col g16"><b class="s24 xb">Couleurs</b>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px">
+          ${sw('Bleu Sidi Bou', C.blue, 'Primaire · marque', 1)}${sw('Méditerranée', C.sea, 'Secondaire · liens', 1)}${sw('Harissa', C.harissa, 'Action · réserver', 1)}${sw('Sahara', C.sahara, 'Accent · badges')}${sw('Olivier', C.olive, 'Succès · confirmé', 1)}${sw('Jasmin', C.jasmine, 'Fond')}${sw('Encre', C.ink, 'Texte', 1)}
+        </div></div>
+      <div class="row g48" style="align-items:flex-start;gap:48px">
+        <div class="col g14 f1"><b class="s24 xb">Typographie</b>
+          <div class="card col g6" style="padding:24px"><span class="muted s13 b">Latin · Plus Jakarta Sans</span><span style="font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1">Ahla bik fi Darna</span><span class="s16 muted">ExtraBold 800 titres · Bold 700 libellés · Regular 400 texte · 15/24</span></div>
+          <div class="card col g6 ar" style="padding:24px;text-align:right"><span class="muted s13 b">عربي · Tajawal</span><span style="font-size:48px;font-weight:800;line-height:1.2">أهلا بيك في دارنا</span><span class="s16 muted">واجهة كاملة من اليمين لليسار</span></div>
+        </div>
+        <div class="col g14 f1"><b class="s24 xb">Composants</b>
+          <div class="card col g16" style="padding:24px">
+            <div class="row g12"><button class="btn btn-h">Réserver</button><button class="btn btn-p">Continuer</button><button class="btn btn-o">Annuler</button></div>
+            <div class="row g8" style="flex-wrap:wrap"><span class="chip on">Bord de mer</span><span class="chip">Sahara</span><span class="chip">${ic('pool', 15)} Piscine</span><span class="badge" style="background:${C.bluesoft};color:${C.blue}">${ic('shield', 12, C.blue, 2.2)} Dar certifiée</span><span class="badge" style="background:${C.sahara}">Superhôte</span></div>
+            <div class="row g12">${['search', 'heart', 'map', 'chat', 'user', 'calendar', 'wave', 'dune', 'arch', 'palm', 'island', 'tower'].map(i => `<span style="width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center">${ic(i, 22, C.ink, 1.7)}</span>`).join('')}</div>
+            <div class="row g16 s14"><span>Rayons : 10 · 16 · 24 · 32</span><span class="muted">|</span><span>Grille 8 pt</span><span class="muted">|</span><span>Icônes trait 1,8 px</span></div>
+          </div></div>
+      </div>
+      <div class="col g16"><b class="s24 xb">Motion design</b>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+          ${[['Ressort « Yasmine »', 'cubic-bezier(.2,.8,.2,1) · 320 ms. Toutes les entrées d’écran et les feuilles.', 'sparkle'], ['Pins qui éclosent', 'Les prix apparaissent sur la carte avec un pop 0,6 → 1,08 → 1, en cascade de 40 ms.', 'pin'], ['Transition partagée', 'La photo d’une carte s’agrandit en hero de l’annonce (shared element).', 'grid'], ['Cœur & confettis jasmin', 'Ajouter aux favoris : battement + 6 pétales de jasmin en Lottie.', 'heart']].map(([t, d, i]) => `<div class="card col g10" style="padding:20px"><span style="width:48px;height:48px;border-radius:14px;background:${C.blue};display:grid;place-items:center">${ic(i, 24, '#fff')}</span><b class="s16">${t}</b><span class="muted s14" style="line-height:1.5">${d}</span></div>`).join('')}
+        </div></div>
+    </div></div></div>`;
+  document.getElementById('brand').innerHTML = brand;
+  const lbl = (k) => k.replace(/^[a-z]\d+-/, '').replace(/-/g, ' ');
+  document.getElementById('mobile').innerHTML = Object.entries(window.DarnaMobile).map(([k, f]) => `<div class="shot" data-name="${k}">${f()}<div class="label">${lbl(k)}</div></div>`).join('');
+  document.getElementById('web').innerHTML = Object.entries(window.DarnaWeb).map(([k, f]) => `<div class="shot" data-name="${k}">${f()}</div>`).join('');
+  document.getElementById('admin').innerHTML = Object.entries(window.DarnaAdmin).map(([k, f]) => `<div class="shot" data-name="${k}">${f()}</div>`).join('');
+})();
+</script>
+</body>
+</html>
