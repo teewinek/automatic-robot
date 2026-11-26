@@ -76,6 +76,8 @@
       ${recent.length ? `<div class="sec-h"><h3>${t('recent')}</h3><button class="muted s13 b" data-act="clearrecent">Effacer</button></div><div class="hscroll">${recent.map(l => `<button class="mini" data-open="${l.id}"><img src="${l.photos[0]}" alt=""><b class="s14 ell" style="display:block;margin-top:8px">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${money(l.p)}</span></button>`).join('')}</div>` : ''}
       <div class="sec-h"><h3>${t('popular')}</h3></div>
       <div class="hscroll">${[['Sidi Bou Saïd', 'sidi-house'], ['Hammamet', 'villa-pool'], ['Tunis', 'medina-patio'], ['Djerba', 'left-flowers'], ['Tataouine', 'ksar-flag'], ['Nabeul', 'phone-villa']].map(([c, im], i) => `<button class="dest rv" data-city="${c}" style="--d:${i * 60}ms"><div class="im"><img src="img/${im}.jpg" alt="${c}"><span>${c}</span></div><span class="muted s12" style="display:block;margin-top:6px">${St.listings().filter(l => l.city === c || (c === 'Tunis' && St.GOV[l.city] === 'Tunis')).length} logement(s)</span></button>`).join('')}</div>
+      <div class="sec-h"><h3>Expériences locales</h3></div>
+      <div class="hscroll">${St.exps().map((e, i) => `<button class="mini rv" data-exp="${e.id}" style="--d:${i * 60}ms"><div style="position:relative"><img src="${e.photo}" alt=""><span class="badge" style="position:absolute;left:8px;top:8px">${esc(e.cat)}</span></div><b class="s14" style="display:block;margin-top:8px;line-height:1.3">${esc(e.t)}</b><span class="muted s12">${esc(e.city)} · ${e.dur} · ${money(e.p)} / pers.</span></button>`).join('')}</div>
       <div class="sec-h"><h3>${t('picks')}</h3></div>` : `<div class="sec-h"><h3>${L.length} logement${L.length > 1 ? 's' : ''}${U.city ? ' · ' + esc(U.city) : ''}</h3>${U.city || U.cat !== 'all' ? `<button class="chip" data-act="clearcity">${ic('x', 14)} Effacer</button>` : ''}</div>`}
       <div class="tools"><button class="chip" data-act="sort">${ic('sort', 15)} ${{ reco: 'Recommandés', asc: 'Prix croissant', desc: 'Prix décroissant', rate: 'Mieux notés' }[U.sort]}</button><span class="f1"></span><span class="s13 b">Prix total</span><button class="sw ${U.total ? 'on' : ''}" data-act="total" aria-label="Afficher le prix total"></button></div>
       <div id="lst">${loading ? skel() + skel() : L.length ? L.map(cardHTML).join('') : `<div class="empty"><div class="ill">${ic('search', 44)}</div><b class="s18">Aucun logement</b><p class="muted s14" style="margin-top:6px">Élargis tes filtres ou choisis une autre destination.</p><button class="btn btn-l" style="margin-top:16px" data-act="reset">Réinitialiser les filtres</button></div>`}</div><div style="height:30px"></div>`;
@@ -112,6 +114,8 @@
       <div style="padding:14px 18px 6px"><div class="seg" id="tripseg"><i class="ind"></i>${['À venir', 'Passés', 'Annulés'].map((n, i) => `<button class="${i === tripSeg ? 'on' : ''}">${n} · ${groups[i].length}</button>`).join('')}</div></div>
       <div style="padding:8px 18px 24px" class="col g16">${G.length ? G.map((b, i) => { const l = St.listing(b.lid); const dd = Math.round((new Date(b.start) - new Date(today)) / 864e5); return `<button class="card rv rip" style="overflow:hidden;--d:${i * 70}ms;text-align:left" data-trip="${b.code}"><div style="height:150px;position:relative"><img src="${l.photos[0]}" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;top:12px;left:12px">${statusChip(b.status)}</span>${tripSeg === 0 ? `<span class="badge" style="position:absolute;top:12px;right:12px">${dd > 0 ? 'Dans ' + dd + ' j' : 'En cours'}</span>` : ''}</div><div style="padding:14px 16px" class="col g4"><b class="s16">${esc(l.short)} · ${esc(l.city)}</b><span class="muted s14">${dshort(b.start)} – ${dshort(b.end)} · ${b.guests} voyageurs · ${money(b.total)}</span>${tripSeg === 1 && !S().reviews.some(r => r.code === b.code) ? `<span class="s13 b" style="color:var(--orange)">${ic('star', 14)} Laisse un avis</span>` : ''}</div></button>`; }).join('')
         : `<div class="empty"><div class="ill">${ic('route', 42)}</div><b class="s18">${['Aucun voyage prévu', 'Pas encore de voyage passé', 'Aucune annulation'][tripSeg]}</b><p class="muted s14" style="margin-top:6px">${tripSeg ? '' : 'Il est temps de dépoussiérer ta valise !'}</p>${tripSeg ? '' : `<button class="btn btn-b" style="margin-top:16px" data-tab="explore">Trouver un logement</button>`}</div>`}</div>`;
+    const XE = St.myExps().filter(x => tripSeg === 2 ? x.status === 'cancelled' : x.status === 'confirmed' && (tripSeg === 0 ? x.date >= today : x.date < today));
+    if (XE.length) el.lastElementChild.insertAdjacentHTML('beforeend', `<b class="s18" style="margin-top:6px">Expériences</b>${XE.map(x => { const e = St.exp(x.eid); return `<div class="card row g12 rv" style="padding:10px"><img src="${e.photo}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover"><div class="col f1"><b class="s14">${esc(e.t)}</b><span class="muted s12">${esc(e.city)} · ${dshort(x.date)} · ${x.people} pers. · ${money(x.total)}</span><span class="muted s12">${x.code}</span></div>${tripSeg === 0 ? `<button class="btn btn-r btn-sm" data-xcancel="${x.code}">Annuler</button>` : ''}</div>`; }).join('')}`);
     reveal(el); segInit($('#tripseg'), (i) => { tripSeg = i; renderTrips(); });
   }
   function segInit(seg, cb) { if (!seg) return; const ind = $('.ind', seg), bs = $$('button', seg); const mv = (b) => { ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px'; }; requestAnimationFrame(() => mv($('button.on', seg) || bs[0])); bs.forEach((b, i) => b.addEventListener('click', () => { bs.forEach(x => x.classList.remove('on')); b.classList.add('on'); mv(b); cb && setTimeout(() => cb(i), 180); })); }
@@ -137,7 +141,7 @@
           ${row('bell', 'Notifications', `<button class="sw on" data-sw aria-label="Notifications"></button>`, true)}
         </div>
         <div class="card col rv" style="padding:4px 16px">${[['tag', 'Codes promo', 'promos'], ['shield', 'Connexion & sécurité', 'sec'], ['chat', 'Centre d’aide 24/7', 'support'], ['play', 'Revoir l’introduction', 'replay']].map(([i, n, a], k, arr) => `<button class="row g14 rip" data-act="${a}" style="height:56px;${k < arr.length - 1 ? 'border-bottom:1px solid var(--line);' : ''}text-align:left">${ic(i, 22)}<span class="f1 s15">${n}</span>${ic('chev', 18)}</button>`).join('')}</div>
-        <div class="card col g10 rv" style="padding:16px"><b class="s15">Les autres applications Darna</b><p class="muted s13">Ouvre-les dans un autre onglet : tout ce que tu fais ici y apparaît en direct.</p><div class="row g8"><a class="btn btn-l btn-sm f1" href="web.html" target="_blank">${ic('monitor', 16)} Site web</a><a class="btn btn-l btn-sm f1" href="admin.html" target="_blank">${ic('grid', 16)} Admin</a></div><button class="s13 b muted u" data-act="resetdemo" style="align-self:flex-start">Réinitialiser les données de démo</button></div>
+        <div class="card col g10 rv" style="padding:16px"><b class="s15">Les autres applications Darna</b><p class="muted s13">Ouvre-les dans un autre onglet : tout ce que tu fais ici y apparaît en direct.</p><div class="row g8"><a class="btn btn-l btn-sm f1" href="web.html" target="_blank">${ic('monitor', 16)} Site web</a><a class="btn btn-l btn-sm f1" href="admin.html" target="_blank">${ic('grid', 16)} Admin</a></div><button class="btn btn-b btn-sm" data-act="install">${ic('download', 16)} Installer l’app sur mon téléphone</button><button class="s13 b muted u" data-act="resetdemo" style="align-self:flex-start">Réinitialiser les données de démo</button></div>
       </div><div style="height:30px"></div>`;
     reveal(el); setTimeout(() => { countUp(el); $$('[data-w]', el).forEach(i => i.style.width = i.dataset.w + '%'); }, 250); badges();
     segInit($('#langseg'), (i) => setPref('lang', ['fr', 'en', 'ar'][i]));
@@ -410,6 +414,33 @@
     renderTrips(); renderInbox(); badges();
   }
 
+  /* ---------- experiences ---------- */
+  function openExp(id) {
+    const e = St.exp(id); let date = St.day(2), people = 2;
+    const days = Array.from({ length: 10 }, (_, i) => St.day(i + 1));
+    const html = `<div class="lp-hero" style="height:340px"><img src="${e.photo}" alt="" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 45%)"></div><div class="lp-top"><button class="icon-btn" data-act="back" aria-label="Retour">${ic('back', 20)}</button><button class="icon-btn" data-act="share" aria-label="Partager">${ic('share', 18)}</button></div></div>
+      <div class="lp-body col g16">
+        <span class="eyebrow rv">Expérience · ${esc(e.cat)}</span>
+        <h1 class="rv" style="font-size:25px;letter-spacing:-.025em;line-height:1.15;margin-top:-8px">${esc(e.t)}</h1>
+        <div class="row g8 wrap rv">${[['star', String(e.r).replace('.', ',') + ' (' + e.n + ')'], ['clock', e.dur], ['pin', e.city], ['globe', 'Arabe, français']].map(([i, v]) => `<span class="chip">${ic(i, 15)} ${esc(v)}</span>`).join('')}</div>
+        <p class="s15 rv" style="line-height:1.6">${esc(e.desc)}</p>
+        <div class="row g12 rv"><span class="av" style="background:${e.hostObj.av}">${e.hostObj.short[0]}</span><div class="col"><b>Avec ${esc(e.hostObj.short)}</b><span class="muted s13">Guide local vérifié</span></div></div>
+        <div class="hr"></div><b class="s18 rv">Choisis une date</b>
+        <div class="hscroll rv" style="margin:0 -22px;padding:0 22px 6px">${days.map(d => { const dt = new Date(d); return `<button class="chip ${d === date ? 'on' : ''}" data-xd="${d}" style="height:64px;flex-direction:column;gap:0;min-width:64px;border-radius:16px"><span class="s12">${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][dt.getDay()]}</span><b class="s16">${dt.getDate()}</b></button>`; }).join('')}</div>
+        <div class="row sb rv"><div class="col"><b class="s15">Participants</b><span class="muted s13">${money(e.p)} par personne</span></div><div class="step"><button data-xp="-1" aria-label="Moins">${ic('minus', 16)}</button><b id="xpn">${people}</b><button data-xp="1" aria-label="Plus">${ic('plus', 16)}</button></div></div>
+        <div class="row g10 rv" style="padding:12px 14px;border-radius:14px;background:var(--okbg);color:var(--okfg)">${ic('shield', 20)}<span class="s13">Annulation gratuite jusqu’à 24 h avant.</span></div>
+      </div>
+      <div class="lp-foot"><div class="col"><span class="muted s12">Total</span><b class="s18 tnum" id="xtot">${money(e.p * people)}</b></div><button class="btn btn-o" id="xbook" style="padding:0 26px">Réserver</button></div>`;
+    push(html, (p) => {
+      reveal(p); $('#sbar').classList.add('light');
+      p.addEventListener('click', (ev) => {
+        const d = ev.target.closest('[data-xd]'); if (d) { date = d.dataset.xd; $$('[data-xd]', p).forEach(x => x.classList.toggle('on', x === d)); }
+        const pp = ev.target.closest('[data-xp]'); if (pp) { people = Math.max(1, Math.min(12, people + +pp.dataset.xp)); $('#xpn', p).textContent = people; $('#xtot', p).textContent = money(e.p * people); }
+      });
+      $('#xbook', p).onclick = () => { const b = $('#xbook', p); b.innerHTML = '<span class="spin"></span>'; b.disabled = true; setTimeout(() => { const bk = St.bookExp({ eid: e.id, date, people }); petals(screen, 30); toast(`Réservé · ${bk.code} · visible dans l’admin`, 'star', screen); closeAll(); tripSeg = 0; setTimeout(() => tab('trips'), 400); }, 1100); };
+    });
+  }
+
   /* ---------- trip detail ---------- */
   function openTrip(code) {
     const b = S().bookings.find(x => x.code === code); if (!b) return; const l = St.listing(b.lid), today = St.day(0), past = b.end < today || b.status === 'completed';
@@ -621,6 +652,8 @@
       const tb = e.target.closest('[data-tab]'); if (tb) return tab(tb.dataset.tab);
       const cat = e.target.closest('[data-cat]'); if (cat) { U.cat = cat.dataset.cat; $$('.cat', screen).forEach(c => c.classList.toggle('on', c === cat)); moveUline(); setTimeout(refreshList, 220); return; }
       const dest = e.target.closest('[data-city]'); if (dest) { U.city = dest.dataset.city; afterSearch(); return; }
+      const ex = e.target.closest('[data-exp]'); if (ex) { if (curSheet) closeSheet(); return openExp(+ex.dataset.exp); }
+      const xc = e.target.closest('[data-xcancel]'); if (xc) { St.cancelExp(xc.dataset.xcancel); renderTrips(); toast('Expérience annulée · remboursée', 'check', screen); return; }
       const op = e.target.closest('[data-open]'); if (op && !e.target.closest('.car[data-dragged]') && !e.target.closest('.car-nav')) { if (curSheet) closeSheet(); openListing(+op.dataset.open, $('.car', op) || op.querySelector('img') || op); return; }
       const ch = e.target.closest('[data-chat]'); if (ch && !e.target.closest('.push')) return openChat(ch.dataset.chat);
       const tr = e.target.closest('[data-trip]'); if (tr) return openTrip(tr.dataset.trip);
@@ -644,6 +677,7 @@
         hostchat: () => { const l = St.listing(+a.dataset.id); let th = S().threads.find(x => x.with === l.host && x.guest === S().me); if (!th) { S().threads.unshift({ id: 't-' + l.host, with: l.host, guest: S().me, lid: l.id, msgs: [{ f: 'host', t: `Bonjour ! Merci pour ton intérêt pour ${l.short}. Une question ?`, at: St.day(0) }], unread: 0 }); St.setPref('lang', S().prefs.lang); th = S().threads[0]; } openChat(th.id); },
         support: () => openChat('t-support'), theme: () => setPref('theme', S().prefs.theme === 'dark' ? 'light' : 'dark'),
         replay: () => { St.setPref('onboarded', false); onboarding(); },
+        install: () => { const bip = window.__bip; if (bip) { bip.prompt(); bip.userChoice.then(r => toast(r.outcome === 'accepted' ? 'Darna installée sur ton téléphone' : 'Installation annulée', 'download', screen)); window.__bip = null; } else toast('iPhone : Partager › Sur l’écran d’accueil. Android : menu › Installer', 'download', screen); },
         resetdemo: () => { St.reset(); toast('Données de démo réinitialisées', 'refresh', screen); renderAll(); },
         zin: () => $('#appmap').zoomBy(.7), zout: () => $('#appmap').zoomBy(1.4), recenter: () => mapApi.flyTo(345, 455, 470)
       }[act] || (() => { }))();

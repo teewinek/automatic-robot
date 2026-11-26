@@ -1,7 +1,7 @@
 /* Darna — shared store. The three apps (app.html, web.html, admin.html) read and write
    the same state. It is saved in localStorage and broadcast live to every open tab. */
 (function () {
-  const KEY = 'darna.v3', VERSION = 3;
+  const KEY = 'darna.v4', VERSION = 4;
   const proj = (lon, lat) => [(lon - 5.5) * 83, (38.5 - lat) * 100];
   const CITIES = {
     'Tunis': [10.18, 36.80], 'Sidi Bou Saïd': [10.34, 36.87], 'La Marsa': [10.32, 36.88], 'Carthage': [10.33, 36.85], 'Bizerte': [9.87, 37.27],
@@ -77,10 +77,18 @@
       { id: 'LIT-2031', code: 'DRN-48213', by: 'u2', reason: 'Climatisation en panne', detail: 'La climatisation de la chambre principale ne fonctionne pas depuis l’arrivée.', status: 'open', prio: 'Urgent', at: day(-1), msgs: [] },
       { id: 'LIT-2027', code: 'DRN-48190', by: 'u4', reason: 'Caution non restituée', detail: 'La caution de 100 DT n’a pas été rendue.', status: 'open', prio: 'Normal', at: day(-6), msgs: [] }
     ];
+    const exps = [
+      { id: 1, t: 'Coucher de soleil à dos de dromadaire', city: 'Douz', dur: '3 h', p: 85, r: 4.96, n: 312, img: 'ksar-flag', host: 'moncef', cat: 'Sahara', desc: 'Balade dans les dunes du Grand Erg oriental, thé à la menthe et pain mella cuit dans le sable.' },
+      { id: 2, t: 'Atelier poterie à Guellala', city: 'Djerba', dur: '2 h 30', p: 55, r: 4.9, n: 128, img: 'left-flowers', host: 'moncef', cat: 'Artisanat', desc: 'Façonne ta propre jarre avec un potier de Guellala, puis repars avec ta création.' },
+      { id: 3, t: 'Couscous en famille dans la palmeraie', city: 'Tozeur', dur: '4 h', p: 70, r: 4.98, n: 204, img: 'patio-big', host: 'moncef', cat: 'Cuisine', desc: 'Marché, préparation du couscous au poisson ou à l’agneau et déjeuner chez l’habitant.' },
+      { id: 4, t: 'Chéchia et souks de la médina', city: 'Tunis', dur: '2 h', p: 60, r: 4.92, n: 176, img: 'medina-patio', host: 'leila', cat: 'Culture', desc: 'Visite des souks Ech-Chaouachia et rencontre avec l’un des derniers maîtres chaouachis.' },
+      { id: 5, t: 'Kayak et snorkeling à Tabarka', city: 'Tabarka', dur: '3 h', p: 95, r: 4.88, n: 87, img: 'phone-sidi', host: 'hedi', cat: 'Mer', desc: 'Pagaie le long des Aiguilles et observe le corail rouge, matériel fourni.' },
+      { id: 6, t: 'Coucher de soleil sur les toits de Sidi Bou Saïd', city: 'Sidi Bou Saïd', dur: '1 h 30', p: 45, r: 4.95, n: 260, img: 'sidi-house', host: 'selma', cat: 'Culture', desc: 'Balade photo dans les ruelles bleues et blanches, puis thé aux pignons sur une terrasse privée.' }
+    ];
     const promos = [{ code: 'BIENVENUE10', type: 'pct', v: 10, uses: 142, active: true }, { code: 'ETE2027', type: 'fixed', v: 50, uses: 37, active: true }];
     const settings = { serviceFee: 6, hostFee: 3, tax: 1, weekly: 8, monthly: 15, banner: 'Saison d’été : -10 % avec le code BIENVENUE10', bannerOn: true, payments: { card: true, d17: true, flouci: true, x3: true, cash: false } };
     const activity = [{ at: Date.now() - 36e5, t: 'Clara Martin a réservé Dar Yasmine', k: 'book' }, { at: Date.now() - 72e5, t: 'Nouvelle annonce à modérer : Dar Kerkennah', k: 'list' }, { at: Date.now() - 1e8, t: 'Rania Khelifi a envoyé ses documents KYC', k: 'kyc' }];
-    return { v: VERSION, listings, users, bookings, threads, reviews, disputes, promos, settings, activity, favs: [1, 6], notifs: [{ id: 1, t: 'Ton séjour à Djerba approche', d: 'Arrivée dans 12 jours à Houch El Bahr.', at: day(0), read: false, k: 'route' }, { id: 2, t: 'Code promo BIENVENUE10', d: '-10 % sur ta prochaine réservation.', at: day(-2), read: false, k: 'tag' }], prefs: { lang: 'fr', cur: 'TND', theme: 'light', onboarded: false, recent: [] }, me: 'u1', hostMe: 'selma', points: 2340 };
+    return { v: VERSION, exps, expBookings: [{ code: 'EXP-1204', eid: 1, guest: 'u2', date: day(4), people: 2, total: 170, status: 'confirmed' }], listings, users, bookings, threads, reviews, disputes, promos, settings, activity, favs: [1, 6], notifs: [{ id: 1, t: 'Ton séjour à Djerba approche', d: 'Arrivée dans 12 jours à Houch El Bahr.', at: day(0), read: false, k: 'route' }, { id: 2, t: 'Code promo BIENVENUE10', d: '-10 % sur ta prochaine réservation.', at: day(-2), read: false, k: 'tag' }], prefs: { lang: 'fr', cur: 'TND', theme: 'light', onboarded: false, recent: [] }, me: 'u1', hostMe: 'selma', points: 2340 };
   }
 
   let S, subs = [];
@@ -121,7 +129,7 @@
       return { n, sub, disc, promo, promoCode: p && p.code, serv, tax, clean, total: Math.max(0, sub - disc - promo + serv + tax + clean) };
     },
     kpis() {
-      const act = S.bookings.filter(b => b.status !== 'cancelled'); const gmv = act.reduce((a, b) => a + b.total, 0);
+      const act = S.bookings.filter(b => b.status !== 'cancelled'); const gmv = act.reduce((a, b) => a + b.total, 0) + S.expBookings.filter(b => b.status !== 'cancelled').reduce((a, b) => a + b.total, 0);
       return { gmv, bookings: S.bookings.length, active: S.listings.filter(l => l.status === 'active').length, pending: S.listings.filter(l => l.status === 'pending').length, kyc: S.users.filter(u => u.kyc === 'pending').length, disputes: S.disputes.filter(d => d.status === 'open').length, revenue: Math.round(gmv * (S.settings.serviceFee + S.settings.hostFee) / 100), cancel: S.bookings.filter(b => b.status === 'cancelled').length / Math.max(1, S.bookings.length) * 100 };
     },
     /* writes */
@@ -173,6 +181,17 @@
     setting(k, v) { S.settings[k] = v; feed(`Paramètre modifié : ${k}`, 'settings'); save({ type: 'settings', text: 'Paramètres mis à jour' }); },
     addPromo(p) { S.promos.unshift({ ...p, code: p.code.toUpperCase(), uses: 0, active: true }); feed(`Code promo créé : ${p.code.toUpperCase()}`, 'tag'); save({ type: 'promo', text: `Nouveau code ${p.code.toUpperCase()}` }); },
     togglePromo(code) { const p = S.promos.find(x => x.code === code); p.active = !p.active; save({ type: 'promo' }); },
+    exps() { return S.exps.map(e => ({ ...e, photo: I(e.img), hostObj: HOSTS[e.host], xy: proj(...CITIES[e.city]) })); },
+    exp(id) { return Store.exps().find(e => e.id === +id); },
+    myExps() { return S.expBookings.filter(b => b.guest === S.me); },
+    bookExp({ eid, date, people, guest }) {
+      const e = Store.exp(eid), b = { code: 'EXP-' + (1210 + S.expBookings.length * 3), eid: e.id, guest: guest || S.me, date, people, total: e.p * people, status: 'confirmed' };
+      S.expBookings.unshift(b); S.points += Math.round(b.total / 10);
+      feed(`${userName(b.guest)} a réservé l’expérience « ${e.t} » (${b.total} DT)`, 'star');
+      S.notifs.unshift({ id: Date.now(), t: 'Expérience réservée', d: `${e.t} · ${b.code}`, at: day(0), read: false, k: 'star' });
+      save({ type: 'exp', text: `Expérience réservée : ${e.city}` }); return b;
+    },
+    cancelExp(code) { const b = S.expBookings.find(x => x.code === code); b.status = 'cancelled'; feed(`Expérience ${code} annulée`, 'ko'); save({ type: 'exp', text: `Expérience ${code} annulée` }); },
     readNotifs() { S.notifs.forEach(n => n.read = true); save({ type: 'notif' }); }
   };
   window.Store = Store;
