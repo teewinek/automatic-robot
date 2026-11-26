@@ -4,7 +4,18 @@
 
 *Darna* veut dire « notre maison ». Sur Darna, on loue une dar, une villa, un houch, une ghorfa ou une tente, de Tabarka à Tataouine, et on paie en dinars.
 
-## Maquettes
+## Prototype interactif (v2)
+
+Ouvre `prototype/index.html` dans un navigateur (aucune installation nécessaire). Sur téléphone, l’app s’affiche en plein écran. Les liens `#app`, `#web` et `#admin` ouvrent directement chaque vue.
+
+- **Intro animée** : la carte de la Tunisie se dessine, les villes s’allument, la porte de Sidi Bou Saïd s’ouvre, puis le logo s’écrit lettre par lettre. L’écran se referme ensuite en cercle.
+- **App mobile** : onboarding avec cartes photo animées, catégories avec soulignement animé, chargement en squelette, carrousels de photos (glisser), cœur qui éclate, carte de la Tunisie (déplacer, zoomer, pincer, toucher un prix), recherche (destination, calendrier, voyageurs), filtres en direct, annonce avec photo qui s’agrandit depuis la carte et effet parallaxe, réservation (calcul du prix, carte bancaire qui se retourne, D17, Flouci, paiement en 3 fois), écran de succès avec pétales de jasmin, voyages, favoris, chat avec réponse de l’hôte, mode hôte, interface en arabe (RTL).
+- **Site web** : hero animé, recherche, grille d’annonces, carte où les prix s’allument au survol, page annonce avec réservation et calcul du prix, estimation des revenus pour les hôtes.
+- **Admin** : chiffres qui défilent, graphiques animés, modération des annonces (approuver/refuser), KYC, réservations (recherche et filtres), versements, litiges, carte de chaleur, paramètres, mode sombre.
+
+Contour de la carte : Natural Earth 1:10m (domaine public, via `world-atlas`). Les photos ont été découpées dans l’image de référence fournie. Les données sont fictives.
+
+## Maquettes (v1)
 
 Ouvrir `design/index.html` dans un navigateur pour voir la version animée. Les photos PNG (@2x) sont dans `design/screens/`.
 

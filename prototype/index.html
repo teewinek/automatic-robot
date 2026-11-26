@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E3B4A">
+<title>Darna — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="stage">
+  <nav class="modebar" id="modebar" aria-label="Choisir la vue">
+    <i class="ind"></i>
+    <button data-mode="app" class="on"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>App</button>
+    <button data-mode="web"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Site web</button>
+    <button data-mode="admin"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Admin</button>
+  </nav>
+  <section class="view on" id="v-app">
+    <div class="app-side">
+      <span class="badge" style="background:#fff;box-shadow:var(--sh1)">Prototype interactif</span>
+      <h1 style="margin-top:14px">Séjours uniques<br>en <span style="color:var(--blue)">Tunisie</span>.</h1>
+      <p class="muted s15" style="margin:12px 0 18px;line-height:1.55">Touche, glisse, réserve : tout fonctionne. Essaie la carte, les filtres, le paiement et le chat.</p>
+      <ul style="padding:0;margin:0" id="sidefeat"></ul>
+    </div>
+    <div class="device" id="device"><div class="island"></div><div class="screen" id="screen"></div></div>
+    <div class="app-side-r col g12">
+      <b class="s15">À essayer</b>
+      <ol class="s14 muted" style="padding-left:18px;margin:0;line-height:1.9">
+        <li>Change de catégorie</li><li>Ouvre la <b>Carte</b> et touche un prix</li><li>Glisse les photos, ajoute un ❤</li><li>Réserve et paie</li><li>Écris à l’hôte</li><li>Profil › Mode hôte, عربي</li>
+      </ol>
+    </div>
+  </section>
+  <section class="view" id="v-web"></section>
+  <section class="view" id="v-admin"></section>
+</div>
+<div id="intro" aria-hidden="true"></div>
+
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+<script src="js/web.js"></script>
+<script src="js/admin.js"></script>
+<script>
+(function(){
+  const { ic, logo, $, $$ } = FX;
+  /* ---------- cinematic intro ---------- */
+  function intro(done){
+    const el = $('#intro'); el.className = ''; el.style.display = 'grid';
+    const cities = ['Tunis','Bizerte','Tabarka','Hammamet','Sousse','Kairouan','Sfax','Gabès','Djerba','Tozeur','Douz','Tataouine','Mahdia','Le Kef'];
+    el.innerHTML = `<div class="zell"></div>
+      <svg class="imap" viewBox="150 90 400 760" aria-hidden="true"><path class="tn" d="${GEO.TN}"/>
+        ${cities.map((c,i)=>{const [x,y]=DATA.proj(...DATA.CITIES[c]);return `<circle cx="${x}" cy="${y}" r="3.5" style="animation-delay:${1.6+i*.07}s"/>${i%3===0?`<circle class="ring" cx="${x}" cy="${y}" r="4" style="animation-delay:${2+i*.1}s"/>`:''}`}).join('')}</svg>
+      <div class="center"><div class="door">${logo(132)}<i class="glow"></i></div>
+        <div class="word">${'darna'.split('').map((c,i)=>`<span style="animation-delay:${2.3+i*.07}s">${c}</span>`).join('')}<span class="dot" style="animation-delay:2.7s">.</span></div>
+        <p class="tag">Tounes, kima f’darek.<b>دارنا · دارك في تونس</b></p><div class="bar"><i></i></div></div>
+      <button class="skip" id="skip">Passer l’intro ›</button>`;
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; el.classList.add('out'); setTimeout(()=>{ el.style.display='none'; done && done(); }, 1000); };
+    $('#skip').onclick = end; setTimeout(end, 4600);
+  }
+  window.DarnaIntro = intro;
+
+  /* ---------- modes ---------- */
+  const mounted = {};
+  function mode(m, instant){
+    document.body.dataset.mode = m;
+    $$('#modebar button').forEach(b=>b.classList.toggle('on', b.dataset.mode===m));
+    const on = $(`#modebar [data-mode="${m}"]`), ind = $('#modebar .ind');
+    ind.style.left = on.offsetLeft+'px'; ind.style.width = on.offsetWidth+'px';
+    $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+m));
+    if (!mounted[m]) { mounted[m]=1; if (m==='web') DarnaWeb.mount($('#v-web')); if (m==='admin') DarnaAdmin.mount($('#v-admin')); }
+    if (location.hash.slice(1)!==m) history.replaceState(null,'','#'+m);
+  }
+  $('#modebar').addEventListener('click', e=>{ const b=e.target.closest('[data-mode]'); if (b) mode(b.dataset.mode); });
+  function fit(){ const d=$('#device'); if (innerWidth<=520){ d.style.transform=''; return; } const s=Math.min(1,(innerHeight-90)/844,(innerWidth-20)/390); d.style.transform=`translateY(18px) scale(${s})`; }
+  addEventListener('resize', ()=>{ fit(); const on=$('#modebar button.on'); const ind=$('#modebar .ind'); ind.style.left=on.offsetLeft+'px'; ind.style.width=on.offsetWidth+'px'; });
+  $('#sidefeat').innerHTML = [['shield','Logements vérifiés'],['map','Carte de toute la Tunisie'],['lock','Paiement en dinars sécurisé'],['chat','Assistance 7j/7']].map(([i,t])=>`<li><span>${ic(i,18)}</span>${t}</li>`).join('');
+  fit();
+  DarnaApp.mount($('#screen'));
+  const start = ['app','web','admin'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'app';
+  requestAnimationFrame(()=>mode(start, true));
+  intro();
+})();
+</script>
+</body>
+</html>
