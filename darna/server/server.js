@@ -15,6 +15,19 @@ const PORT = +process.env.PORT || 8080;
 const ROOT = path.resolve(__dirname, '..');
 const DB_FILE = process.env.DARNA_DB || path.join(__dirname, 'darna.db');
 const DEMO_PASSWORD = 'darna2027';
+const UPLOADS = path.join(__dirname, 'uploads'); fs.mkdirSync(UPLOADS, { recursive: true });
+const MAX_UPLOAD = 8 * 1024 * 1024;
+/* the file type is read from the first bytes, not trusted from the browser */
+function sniff(b) {
+  const h = b.subarray(0, 12);
+  if (h[0] === 0xFF && h[1] === 0xD8 && h[2] === 0xFF) return 'image/jpeg';
+  if (h.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))) return 'image/png';
+  if (h.toString('ascii', 0, 4) === 'RIFF' && h.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (h.toString('ascii', 0, 5) === '%PDF-') return 'application/pdf';
+  if (h.toString('ascii', 4, 8) === 'ftyp') return 'video/mp4';
+  if (h[0] === 0x1A && h[1] === 0x45 && h[2] === 0xDF && h[3] === 0xA3) return 'video/webm';
+  return null;
+}
 const db = new DatabaseSync(DB_FILE);
 
 /* ---------- schema ---------- */
@@ -26,6 +39,8 @@ db.exec(`
   -- one row per occupied night: the primary key makes a double booking impossible
   CREATE TABLE IF NOT EXISTS nights (lid INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('booking','hold','block')), ref TEXT NOT NULL, expires INTEGER, PRIMARY KEY (lid, day));
   CREATE INDEX IF NOT EXISTS nights_ref ON nights(ref);
+  -- uploaded files: identity documents are private, listing and CMS media can be public
+  CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, owner TEXT NOT NULL, audience TEXT, mime TEXT NOT NULL, size INTEGER NOT NULL, name TEXT, public INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT, role TEXT, action TEXT NOT NULL, args TEXT, ok INTEGER NOT NULL, error TEXT);
 `);
 
@@ -61,14 +76,14 @@ function project(S, u) {
   const staff = u && D.STAFF.includes(u.role), me = u ? u.uid : null, hk = u ? u.hostKey : null;
   const occ = {}; S.bookings.filter(b => ['confirmed', 'pending'].includes(b.status)).forEach(b => (occ[b.lid] = occ[b.lid] || []).push([b.start, b.end]));
   const base = { v: S.v, exps: S.exps, settings: S.settings, reviews: S.reviews.filter(r => r.status !== 'hidden'), blocks: S.blocks || [], occupancy: occ, me, hostMe: hk, role: u ? u.role : null, userData: me ? { [me]: D.ud(S, me) } : {} };
-  if (staff) return { ...S, ...base, userData: base.userData, occupancy: undefined, holds: (S.holds || []).filter(h => h.exp > Date.now()) };
+  if (staff) { const docs = ['admin', 'moderation'].includes(u.role); return { ...S, ...base, userData: base.userData, occupancy: undefined, holds: (S.holds || []).filter(h => h.exp > Date.now()), users: docs ? S.users : S.users.map(x => ({ ...x, kycDocs: (x.kycDocs || []).map(d => ({ ...d, ref: null })), cin: x.cin ? '••••' + x.cin.slice(-2) : '' })) }; }
   const mineB = S.bookings.filter(b => b.guest === me || (hk && (S.listings.find(l => l.id === b.lid) || {}).host === hk));
   const ids = new Set([me, ...mineB.map(b => b.guest), ...Object.keys(R.HOSTS).map(k => 'h-' + k)]);
   return { ...base,
-    listings: S.listings.filter(l => l.status === 'active' || (hk && l.host === hk)),
+    listings: S.listings.filter(l => l.status === 'active' || (hk && l.host === hk)).map(l => (hk && l.host === hk) ? l : { ...l, modMsgs: undefined, note: undefined, history: undefined }),
     bookings: mineB, expBookings: S.expBookings.filter(b => b.guest === me),
     threads: S.threads.filter(t => t.guest === me || (hk && t.with === hk)), disputes: S.disputes.filter(d => d.by === me),
-    users: S.users.filter(x => ids.has(x.id)).map(x => ({ id: x.id, name: x.name, role: x.role, kyc: x.id === me ? x.kyc : undefined })),
+    users: S.users.filter(x => ids.has(x.id)).map(x => x.id === me ? x : ({ id: x.id, name: x.name, role: x.role, verified: x.kyc === 'ok', avatar: x.avatar, city: x.city, residence: x.residence, langs: x.langs, bio: x.bio, joined: x.joined })),
     promos: S.promos.filter(p => p.active).map(p => ({ code: p.code, type: p.type, v: p.v, active: true, limit: p.limit, uses: p.uses })),
     holds: (S.holds || []).filter(h => h.exp > Date.now()).map(h => ({ ...h, by: h.by === me ? me : 'autre' })),
     activity: [], ledger: [], audit: [], payouts: [] };
@@ -99,6 +114,7 @@ function syncNights(S, name, args, result, actor) {
 }
 function runAction(name, args, u) {
   const actor = actorOf(u);
+  if (u && !D.STAFF.includes(u.role)) { const d0 = loadDoc(); const me = d0.users.find(x => x.id === u.uid); if (me && me.suspended && !['readNotifs', 'readThread', 'send'].includes(name)) throw new D.DomainError(403, 'Ton compte est suspendu. Contacte le support.'); }
   db.exec('BEGIN IMMEDIATE'); // one writer at a time: checks and writes happen atomically
   try {
     const S = loadDoc(); D.A.expire(S);
@@ -128,7 +144,7 @@ const EXPORTS = {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8', '.ico': 'image/x-icon' };
 const attempts = new Map();
 function send(res, code, obj, headers = {}) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
-function body(req) { return new Promise((ok, ko) => { let b = ''; req.on('data', c => { b += c; if (b.length > 1e5) { ko(new D.DomainError(413, 'Requête trop volumineuse.')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { ko(new D.DomainError(400, 'JSON invalide.')); } }); }); }
+function body(req) { return new Promise((ok, ko) => { let b = ''; req.on('data', c => { b += c; if (b.length > 4e5) { ko(new D.DomainError(413, 'Requête trop volumineuse.')); req.destroy(); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { ko(new D.DomainError(400, 'JSON invalide.')); } }); }); }
 function sessionCookie(token, maxAge) { return `darna_sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`; }
 function newSession(email) { const t = crypto.randomBytes(32).toString('hex'); db.prepare('INSERT INTO sessions (token, email, expires) VALUES (?, ?, ?)').run(t, email, Date.now() + 7 * 864e5); return t; }
 
@@ -137,7 +153,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p.startsWith('/api/')) {
       if (req.method === 'POST') {
-        if (!(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'Content-Type JSON requis.' });
+        if (p !== '/api/upload' && !(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'Content-Type JSON requis.' });
         const origin = req.headers.origin; if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Origine refusée.' });
       }
       const u = userOf(req);
@@ -148,6 +164,7 @@ const server = http.createServer(async (req, res) => {
         const ip = req.socket.remoteAddress, a = attempts.get(ip) || { n: 0, t: Date.now() }; if (Date.now() - a.t > 60000) { a.n = 0; a.t = Date.now(); } if (++a.n > 10) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute.' }); attempts.set(ip, a);
         const { email, password } = await body(req); const acc = db.prepare('SELECT * FROM accounts WHERE email = ?').get(String(email || '').trim().toLowerCase());
         if (!acc || !crypto.timingSafeEqual(Buffer.from(acc.hash, 'hex'), Buffer.from(hashPw(String(password || ''), acc.salt), 'hex'))) return send(res, 401, { error: 'E-mail ou mot de passe incorrect.' });
+        const prof = loadDoc().users.find(x => x.id === acc.uid); if (prof && prof.suspended) return send(res, 403, { error: 'Ce compte est suspendu. Contacte support@darna.tn.' });
         return send(res, 200, { me: { email: acc.email, uid: acc.uid, role: acc.role, hostKey: acc.host_key, name: acc.name } }, { 'Set-Cookie': sessionCookie(newSession(acc.email), 7 * 86400) });
       }
       if (p === '/api/signup' && req.method === 'POST') {
@@ -155,9 +172,27 @@ const server = http.createServer(async (req, res) => {
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return send(res, 400, { error: 'Adresse e-mail invalide.' }); if (String(password || '').length < 8) return send(res, 400, { error: 'Mot de passe : 8 caractères minimum.' }); if (nm.length < 2) return send(res, 400, { error: 'Indique ton nom.' });
         if (db.prepare('SELECT 1 FROM accounts WHERE email = ?').get(em)) return send(res, 409, { error: 'Un compte existe déjà avec cet e-mail.' });
         const uid = 'u-' + crypto.randomBytes(4).toString('hex'), salt = crypto.randomBytes(16).toString('hex');
-        db.exec('BEGIN IMMEDIATE'); try { const S = loadDoc(); S.users.push({ id: uid, name: nm, role: 'Voyageur', kyc: 'pending', match: 0, joined: R.day(0), city: '' }); D.ud(S, uid); S.activity.unshift({ at: Date.now(), t: `Nouveau compte : ${nm}`, k: 'kyc' }); saveDoc(S); db.prepare('INSERT INTO accounts (email, uid, role, host_key, name, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(em, uid, 'voyageur', null, nm, salt, hashPw(password, salt), Date.now()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+        db.exec('BEGIN IMMEDIATE'); try { const S = loadDoc(); S.users.push({ id: uid, name: nm, role: 'Voyageur', kyc: 'none', match: 0, joined: R.day(0), city: 'Tunis', gov: 'Tunis', residence: '', email: em, phone: '', address: '', origin: '', bio: '', langs: '', birth: '', cin: '', avatar: null, suspended: false, kycDocs: [], kycNotes: [], kycHistory: [{ at: Date.now(), t: 'Compte créé' }], notes: [] }); D.ud(S, uid); S.activity.unshift({ at: Date.now(), t: `Nouveau compte : ${nm}`, k: 'kyc' }); saveDoc(S); db.prepare('INSERT INTO accounts (email, uid, role, host_key, name, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(em, uid, 'voyageur', null, nm, salt, hashPw(password, salt), Date.now()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
         broadcast({ type: 'signup', text: `Nouveau compte : ${nm}` });
         return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(newSession(em), 7 * 86400) });
+      }
+      if (p === '/api/upload' && req.method === 'POST') {
+        if (!u) return send(res, 401, { error: 'Connecte-toi pour envoyer un fichier.' });
+        if (req.headers['x-darna-upload'] !== '1') return send(res, 400, { error: 'En-tête manquant.' });
+        const chunks = []; let size = 0; for await (const c of req) { size += c.length; if (size > MAX_UPLOAD) return send(res, 413, { error: 'Fichier trop lourd (8 Mo maximum).' }); chunks.push(c); }
+        const buf = Buffer.concat(chunks), mime = sniff(buf); if (!mime) return send(res, 415, { error: 'Format accepté : JPG, PNG, WEBP, PDF, MP4 ou WEBM.' });
+        const pub = url.searchParams.get('public') === '1'; const staff = D.STAFF.includes(u.role);
+        if (pub && !(staff || u.hostKey)) return send(res, 403, { error: 'Fichier public non autorisé.' });
+        const id = 'f' + crypto.randomBytes(12).toString('hex'); fs.writeFileSync(path.join(UPLOADS, id), buf);
+        db.prepare('INSERT INTO files (id, owner, audience, mime, size, name, public, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, u.uid, url.searchParams.get('for') || null, mime, buf.length, String(url.searchParams.get('name') || '').slice(0, 80), pub ? 1 : 0, Date.now());
+        return send(res, 200, { ref: id, url: '/api/file/' + id, mime, size: buf.length });
+      }
+      if (p.startsWith('/api/file/')) {
+        const id = p.slice(10); const f = /^f[0-9a-f]{24}$/.test(id) && db.prepare('SELECT * FROM files WHERE id = ?').get(id); if (!f) return send(res, 404, { error: 'Fichier introuvable.' });
+        const ok = f.public || (u && (u.uid === f.owner || u.uid === f.audience || ['admin', 'moderation', 'support'].includes(u.role)));
+        if (!ok) return send(res, 403, { error: 'Accès refusé à ce document.' });
+        res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': f.size, 'Cache-Control': f.public ? 'public, max-age=86400' : 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `inline; filename="${(f.name || id).replace(/[^\w.\- ]/g, '_')}"` });
+        return fs.createReadStream(path.join(UPLOADS, id)).pipe(res);
       }
       if (p === '/api/logout' && req.method === 'POST') { const t = cookie(req, 'darna_sid'); if (t) db.prepare('DELETE FROM sessions WHERE token = ?').run(t); return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) }); }
       if (p === '/api/action' && req.method === 'POST') {

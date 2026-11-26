@@ -19,7 +19,7 @@
   function strip(x) { const c = { ...x }; delete c.favs; delete c.prefs; delete c.notifs; delete c.points; delete c._anonPrefs; return c; }
   function loadLocal() { try { const raw = localStorage.getItem(R.KEY); if (raw) { const j = JSON.parse(raw); if (j.v === R.VERSION) return j; } } catch (e) { } return D.backfill(R.seed()); }
   function saveLocal() { try { localStorage.setItem(R.KEY, JSON.stringify(strip(S))); } catch (e) { } }
-  function emit(evt, local) { subs.forEach(f => { try { f(evt, local); } catch (e) { console.error(e); } }); }
+  function emit(evt, local) { try { Store.applyBrand(); } catch (e) { } subs.forEach(f => { try { f(evt, local); } catch (e) { console.error(e); } }); }
 
   async function api(path, body) {
     const r = await fetch('/api/' + path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -78,29 +78,77 @@
     toggleFav(id) { const on = !S.favs.includes(+id); sync(run('toggleFav', { id })); return on; },
     setPref(k, v) { if (!S.me) { S.prefs[k] = v; try { localStorage.setItem('darna.anonPrefs', JSON.stringify(S.prefs)); } catch (e) { } emit({ type: 'pref' }, true); return; } sync(run('setPref', { k, v })); },
     hold: (lid, start, end) => run('hold', { lid, start, end }, { optimistic: false }),
-    book: (a) => run('book', a, { optimistic: false }).then(r => r.booking),
+    book: (a) => run('book', { channel: Store.channel, ...a }, { optimistic: false }).then(r => r.booking),
     setBooking: (code, status, reason) => sync(run('setBooking', { code, status, reason })),
     changeDates: (code, start, end) => run('changeDates', { code, start, end }, { optimistic: false }),
     addListing: (data) => run('addListing', { data }, { optimistic: false }),
-    setListing: (id, status, note) => sync(run('setListing', { id, status, note })),
+    setListing: (id, status, note, deadline) => run('setListing', { id, status, note, deadline }, { optimistic: false }),
     updateListing: (id, patch) => sync(run('updateListing', { id, patch })),
     block: (lid, days, on) => sync(run('block', { lid, days, on })),
     openThread: (lid) => run('openThread', { lid }, { optimistic: false }).then(r => r.id),
-    send: (thId, as, text) => sync(run('send', { thId, as: as === 'admin' ? 'support' : as, text })),
+    send: (thId, as, text, att) => sync(run('send', { thId, as: as === 'admin' ? 'support' : as, text, att })),
+    editListing: (id, patch) => run('editListing', { id, patch }, { optimistic: false }),
+    listingMsg: (id, t, att) => sync(run('listingMsg', { id, t, att })),
+    resubmitListing: (id) => run('resubmitListing', { id }, { optimistic: false }),
+    submitKyc: (docs, profile) => run('submitKyc', { docs, profile }, { optimistic: false }),
+    updateProfile: (patch, uid) => run('updateProfile', { patch, uid }, { optimistic: false }),
+    kycDoc: (uid, type, status) => sync(run('kycDoc', { uid, type, status })),
+    userNote: (uid, t) => sync(run('userNote', { uid, t })),
+    suspend: (uid, on, reason) => run('suspend', { uid, on, reason }, { optimistic: false }),
+    contactUser: (uid, t, att) => run('contactUser', { uid, t, att }, { optimistic: false }).then(r => r.id),
+    threadStatus: (thId, status) => sync(run('threadStatus', { thId, status })),
+    disputeUpdate: (id, patch) => sync(run('disputeUpdate', { id, ...patch })),
     readThread: (thId, who) => sync(run('readThread', { thId, who }, { quiet: true })),
     review: (code, r, t) => sync(run('review', { code, r, t })),
     dispute: (code, reason, detail) => run('dispute', { code, reason, detail }, { optimistic: false }).then(r => r.id),
     resolve: (id, outcome, refund) => sync(run('resolve', { id, outcome, refund })),
-    disputeMsg: (id, t) => sync(run('disputeMsg', { id, t })),
-    kyc: (uid, status) => sync(run('kyc', { uid, status })),
+    disputeMsg: (id, t, att) => sync(run('disputeMsg', { id, t, att })),
+    kyc: (uid, status, note) => run('kyc', { uid, status, note }, { optimistic: false }),
     setting: (k, v) => sync(run('setting', { k, v })),
     addPromo: (p) => run('addPromo', { p }, { optimistic: false }),
     togglePromo: (code) => sync(run('togglePromo', { code })),
     readNotifs: () => sync(run('readNotifs', {})),
     bookExp: (a) => run('bookExp', a, { optimistic: false }).then(r => r.booking),
     cancelExp: (code) => run('cancelExp', { code }).then(r => r.refund),
-    payout: () => run('payout', {}, { optimistic: false })
+    payout: () => run('payout', {}, { optimistic: false }),
+    channel: 'app',
+    /* files: identity documents (private), chat attachments, listing and CMS media */
+    async upload(file, opts = {}) {
+      const okType = /^(image\/(jpeg|png|webp)|application\/pdf|video\/(mp4|webm))$/.test(file.type);
+      if (!okType) throw new Error('Format accepté : JPG, PNG, WEBP, PDF, MP4 ou WEBM.');
+      if (mode === 'local') {
+        if (file.size > 2.5 * 1024 * 1024) throw new Error('En démo locale, 2,5 Mo maximum par fichier. Lance le serveur pour envoyer de gros fichiers.');
+        const ref = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
+        return { ref, mime: file.type, name: file.name, size: file.size };
+      }
+      const q = new URLSearchParams({ name: file.name || 'fichier', public: opts.public ? '1' : '0' }); if (opts.for) q.set('for', opts.for);
+      const r = await fetch('/api/upload?' + q, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Darna-Upload': '1' }, body: file });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Envoi impossible.');
+      return { ref: j.ref, mime: j.mime, name: file.name, size: j.size };
+    },
+    fileUrl(ref, name) {
+      if (!ref) return ''; ref = String(ref);
+      if (/^(data:|img\/|https?:|\/)/.test(ref)) return ref;
+      if (ref.startsWith('specimen:')) return specimen(ref.slice(9), name);
+      return '/api/file/' + ref;
+    },
+    applyBrand() {
+      const b = (S && S.settings && S.settings.brand) || {}; const r = document.documentElement.style;
+      if (b.primary) { r.setProperty('--blue', b.primary); r.setProperty('--blue2', shade(b.primary, 18)); } else { r.removeProperty('--blue'); r.removeProperty('--blue2'); }
+      if (b.accent) { r.setProperty('--orange', b.accent); r.setProperty('--orange2', shade(b.accent, -12)); } else { r.removeProperty('--orange'); r.removeProperty('--orange2'); }
+    },
+    feature: (k) => !S.settings.features || S.settings.features[k] !== false
   };
+  function shade(hex, pct) { const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c + (pct > 0 ? (255 - c) : c) * pct / 100))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  /* specimen documents for the demo data (clearly marked, no real identity) */
+  function specimen(type, name) {
+    const nm = String(name || 'Prénom Nom').replace(/[<&>]/g, '');
+    const card = (title, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 265"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7f1fb"/><stop offset="1" stop-color="#fbf3e2"/></linearGradient></defs><rect width="420" height="265" rx="18" fill="url(#g)" stroke="#c9d6e6"/><rect x="0" y="0" width="420" height="46" rx="18" fill="#0E3B4A"/><rect x="0" y="28" width="420" height="18" fill="#0E3B4A"/><text x="20" y="30" font-family="Arial" font-size="15" font-weight="700" fill="#fff">${title}</text>${body}<text x="210" y="160" text-anchor="middle" font-family="Arial" font-size="46" font-weight="800" fill="#E8475B" opacity=".18" transform="rotate(-18 210 160)">SPÉCIMEN</text></svg>`;
+    const face = '<circle cx="80" cy="120" r="30" fill="#c8d3df"/><rect x="45" y="150" width="70" height="55" rx="30" fill="#c8d3df"/>';
+    const lines = (arr) => arr.map((t, i) => `<text x="150" y="${92 + i * 26}" font-family="Arial" font-size="${i ? 13 : 16}" font-weight="${i ? 400 : 700}" fill="#10212B">${t}</text>`).join('');
+    const svg = { cin_recto: card('Pièce d’identité · recto', face + lines([nm, 'Né(e) le ••/••/19••', 'N° ••••••••', 'Document de démonstration'])), cin_verso: card('Pièce d’identité · verso', lines(['Adresse', '•••••••••••• ••', 'Délivrée le ••/••/20••', 'Document de démonstration']) + '<rect x="20" y="215" width="380" height="30" fill="#fff" stroke="#c9d6e6"/><text x="30" y="235" font-family="monospace" font-size="12" fill="#56606d">IDTUN&lt;&lt;SPECIMEN&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>'), selfie: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 380"><rect width="300" height="380" rx="20" fill="#dfe9f3"/><circle cx="150" cy="140" r="62" fill="#c8d3df"/><rect x="70" y="205" width="160" height="150" rx="70" fill="#c8d3df"/><rect x="150" y="250" width="120" height="76" rx="8" fill="#fff" stroke="#9fb3c8" transform="rotate(-8 210 288)"/><text x="150" y="40" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#10212B">Selfie avec la pièce · ${nm}</text><text x="150" y="220" text-anchor="middle" font-family="Arial" font-size="40" font-weight="800" fill="#E8475B" opacity=".2" transform="rotate(-18 150 220)">SPÉCIMEN</text></svg>`, domicile: card('Justificatif de domicile', lines([nm, 'Facture STEG · ••/20••', 'Adresse : ••••••••', 'Document de démonstration'])), propriete: card('Titre de propriété / contrat', lines([nm, 'Bien : dar traditionnelle', 'Réf. •••••/••', 'Document de démonstration'])), passport: card('Passeport', face + lines([nm, 'N° ••••••••', 'Expire ••/20••', 'Document de démonstration'])) }[type] || card('Document', lines([nm]));
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
 
   /* boot: detect the server, otherwise run locally */
   Store.ready = (async () => {
@@ -109,13 +157,13 @@
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 1500);
         const h = await fetch('/api/health', { signal: ctl.signal }); clearTimeout(tm);
         if (h.ok && (await h.json()).darna) {
-          mode = 'server'; await refresh({ type: 'boot' });
+          mode = 'server'; await refresh({ type: 'boot' }); Store.applyBrand();
           const listen = () => { es = new EventSource('/api/events'); es.onmessage = (m) => { let evt = {}; try { evt = JSON.parse(m.data); } catch (e) { } refresh(evt).catch(() => { }); }; es.onerror = () => { es.close(); setTimeout(listen, 3000); }; };
           listen(); return;
         }
       } catch (e) { /* no server: local mode */ }
     }
-    S = loadLocal(); alias(); D.A.expire(S); saveLocal();
+    S = loadLocal(); alias(); D.A.expire(S); saveLocal(); Store.applyBrand();
     if (bc) bc.onmessage = (m) => { S = loadLocal(); alias(); emit(m.data || { type: 'change' }, false); };
   })();
 

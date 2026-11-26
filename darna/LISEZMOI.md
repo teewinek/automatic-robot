@@ -42,6 +42,25 @@ Double-clique sur `index.html`. Tout fonctionne, mais les données restent dans 
 - **Exports CSV** réels : réservations, grand livre, journal d’audit.
 - **Expiration automatique** des demandes sans réponse de l’hôte sous 24 h.
 
+## Vérification d’identité et badge bleu
+
+- Chaque voyageur et chaque hôte a un **profil complet** : photo, téléphone, date de naissance, n° de CIN, adresse, ville de résidence, ville d’origine, langues, présentation.
+- Dans l’app (Profil › « Vérifie ton identité ») et sur le site (menu › « Mon profil & vérification »), l’utilisateur envoie sa **CIN recto et verso, un selfie avec la pièce**, et pour les hôtes un **justificatif de domicile** et un **titre de propriété ou contrat**.
+- Les pièces d’identité sont **privées** : seuls le propriétaire, la modération et l’admin peuvent les ouvrir. Le support voit le statut, pas les documents. Les autres utilisateurs ne voient qu’un profil public.
+- Dans **Admin › Utilisateurs & KYC**, l’équipe ouvre le profil, regarde chaque document en grand (zoom, rotation), valide ou refuse chaque pièce, puis : **Valider l’identité** (badge bleu), **Demander des documents** (message envoyé dans l’app), **En examen**, **Refuser** (avec motif), **Suspendre**. Elle peut aussi modifier le profil, ajouter des notes internes, voir l’historique, les réservations, les annonces, les messages et la localisation sur la carte.
+- **Un hôte sans badge bleu ne peut pas publier d’annonce** (réglable dans Admin › Paramètres › Réservations).
+
+## Modération des annonces
+
+Admin › Annonces : aperçu complet (photos, description, équipements, hôte, contrôles qualité), puis **Accepter et publier**, **Mettre en vérification** avec une date limite, **Demander des modifications** avec un délai, **Refuser** avec un motif, **Éditer** l’annonce (texte, prix, capacité, équipements, photos), **Mettre en pause**. L’hôte voit le statut, la date limite et les messages dans son mode hôte, peut répondre et renvoyer l’annonce après correction. Ce qui est accepté apparaît aussitôt dans l’app et sur le site.
+
+## Contrôle de l’app et du site depuis l’admin
+
+- **Contenu & popup** : popup avec photo ou vidéo (envoi de fichier), titre, texte, bouton (catégorie, annonce ou lien https), affichage sur l’app, le site ou les deux, aperçu en direct téléphone et ordinateur. Bannière, haut de la page d’accueil du site, intro animée et slogan.
+- **Paramètres** : logo (envoi d’image), nom, couleurs de la marque, activation de chaque fonctionnalité (expériences, Darna AI, carte, avis, messagerie, inscriptions, codes promo, réservation instantanée), maintenance séparée pour l’app et le site, règles de réservation, frais, moyens de paiement.
+- **Support client et litiges** : envoi de fichiers (photo, PDF, vidéo) et de liens, réponses rapides, statut des conversations, priorité, assignation, délai (SLA) et décision avec montant remboursé.
+- **Paiements & versements** : flux de trésorerie, soldes par hôte, lot de versements, rapprochement réservations/transactions, grand livre filtrable.
+
 ## Les fichiers
 
 | Fichier / dossier | Rôle |
@@ -50,6 +69,7 @@ Double-clique sur `index.html`. Tout fonctionne, mais les données restent dans 
 | `shared/domain.js` | Règles métier : réservation, annulation, prix, remboursements, litiges, droits. Le même code tourne sur le serveur et en mode local. |
 | `shared/seed.js` | Données de départ, 24 gouvernorats, comptes de démo |
 | `shared/store.js` | Lien entre les apps et le serveur (ou stockage local si pas de serveur) |
+| `shared/ui.js` | Composants communs : badge bleu, formulaire de vérification, popup, maintenance, pièces jointes |
 | `shared/docs.js` | Vrais fichiers : facture PDF, calendrier .ics, CSV, lien Google Maps |
 | `shared/fx.js`, `shared/core.css`, `shared/geo.js` | Animations, carte de la Tunisie, design system |
 | `index.html` | Accueil de la suite |
@@ -63,6 +83,7 @@ Pour remettre les données de départ : Admin › Paramètres › « Réinitiali
 
 - Paiement réel : il faut un contrat avec un prestataire (ClicToPay, Flouci, D17) et ses clés d’API. Aujourd’hui le paiement est simulé mais enregistré dans le grand livre.
 - Notifications push et e-mails : il faut un service d’envoi (Firebase, e-mail transactionnel).
-- Envoi de vraies photos par les hôtes : il faut un stockage de fichiers.
+- Lecture automatique des pièces d’identité et comparaison du visage : il faut un service spécialisé (aujourd’hui la vérification est faite par l’équipe).
+- Fichiers envoyés : stockés sur le disque du serveur (`server/uploads/`). En production, il faut un stockage sauvegardé.
 - Double authentification (MFA) pour l’équipe, CMS avec brouillons et versions, synchronisation iCal avec Airbnb et Booking, co-hôtes, regroupement des pins sur la carte.
 - Pour la production : base PostgreSQL, hébergement HTTPS, sauvegardes.

@@ -1,6 +1,6 @@
 /* Darna — reference data and demo seed. Used by the browser (local mode) and by server/server.js. */
 (function (root) {
-  const KEY = 'darna.v5', VERSION = 5;
+  const KEY = 'darna.v6', VERSION = 6;
   const proj = (lon, lat) => [(lon - 5.5) * 83, (38.5 - lat) * 100];
   const CITIES = {
     'Tunis': [10.18, 36.80], 'Sidi Bou Saïd': [10.34, 36.87], 'La Marsa': [10.32, 36.88], 'Carthage': [10.33, 36.85], 'Bizerte': [9.87, 37.27],
@@ -23,7 +23,7 @@
   const I = (n) => 'img/' + n + '.jpg';
 
   const day = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  const L = (id, t, short, city, type, cat, p, r, n, g, bd, bt, host, photos, am, badge, instant, status = 'active') => ({ id, t, short, city, type, cat, p, r, n, g, bd, bt, host, photos: photos.map(I), am, badge, instant, status, clean: 60, created: day(-300 + id * 9) });
+  const L = (id, t, short, city, type, cat, p, r, n, g, bd, bt, host, photos, am, badge, instant, status = 'active') => ({ id, t, short, city, type, cat, p, r, n, g, bd, bt, host, photos: photos.map(I), am, badge, instant, status, clean: 60, created: day(-300 + id * 9), desc: `${short} : murs blanchis à la chaux, portes bleues cloutées et jasmin. Restaurée par des artisans locaux, à quelques minutes à pied des cafés, des souks et de la plage.`, rules: ['Arrivée après 15:00', 'Départ avant 11:00', 'Pas de fêtes'], modMsgs: status === 'pending' ? [{ at: Date.now() - 36e5, f: 'host', by: 'Hôte', t: 'Bonjour, j’ai mis 2 photos, j’en ajoute d’autres cette semaine.' }] : [], history: [{ at: Date.now() - 864e5 * 30, t: status === 'pending' ? 'Envoyée pour vérification' : 'Publiée' }], views: 400 + id * 137 % 900, reviewDeadline: status === 'pending' ? day(2) : null });
 
   function seed() {
     const listings = [
@@ -50,8 +50,8 @@
       { id: 'u5', name: 'Rania Khelifi', role: 'Voyageur', kyc: 'pending', match: 95, joined: '2026-11-24', city: 'Sousse' },
       { id: 'u6', name: 'Compte #88213', role: 'Voyageur', kyc: 'ko', match: 31, joined: '2026-11-25', city: '—' },
       ...Object.entries(HOSTS).map(([k, h], i) => ({ id: 'h-' + k, name: h.name, role: h.superhost ? 'Superhôte' : 'Hôte', kyc: k === 'hedi' ? 'pending' : 'ok', match: 96 - i, joined: h.since + '-05-01', city: '' }))
-    ];
-    const B = (code, lid, guest, s, e, guests, total, pay, status) => ({ code, lid, guest, start: day(s), end: day(e), guests, total, pay, status, created: day(Math.min(s, 0) - 3) });
+    ].map(enrich);
+    const B = (code, lid, guest, s, e, guests, total, pay, status) => ({ code, lid, guest, start: day(s), end: day(e), guests, total, pay, status, created: day(Math.min(s, 0) - 3), channel: code.charCodeAt(8) % 2 ? 'app' : 'web' });
     const bookings = [
       B('DRN-48213', 1, 'u2', -2, 3, 3, 1680, 'Carte', 'confirmed'),
       B('DRN-48207', 6, 'u1', 12, 17, 2, 1098, 'D17', 'confirmed'),
@@ -85,11 +85,36 @@
       { id: 6, t: 'Coucher de soleil sur les toits de Sidi Bou Saïd', city: 'Sidi Bou Saïd', dur: '1 h 30', p: 45, r: 4.95, n: 260, img: 'sidi-house', host: 'selma', cat: 'Culture', desc: 'Balade photo dans les ruelles bleues et blanches, puis thé aux pignons sur une terrasse privée.' }
     ];
     const promos = [{ code: 'BIENVENUE10', type: 'pct', v: 10, uses: 142, active: true }, { code: 'ETE2027', type: 'fixed', v: 50, uses: 37, active: true }];
-    const settings = { serviceFee: 6, hostFee: 3, tax: 1, weekly: 8, monthly: 15, banner: 'Saison d’été : -10 % avec le code BIENVENUE10', bannerOn: true, payments: { card: true, d17: true, flouci: true, x3: true, cash: false } };
+    const settings = { serviceFee: 6, hostFee: 3, tax: 1, weekly: 8, monthly: 15, banner: 'Saison d’été : -10 % avec le code BIENVENUE10', bannerOn: true, payments: { card: true, d17: true, flouci: true, x3: true, cash: false },
+      brand: { name: 'Darna', tagline: 'Tounes, kima f’darek.', taglineAr: 'دارنا · دارك في تونس', logo: null, primary: '#0B5FA5', accent: '#F07F2D', intro: true },
+      features: { experiences: true, ai: true, map: true, reviews: true, chat: true, signup: true, promos: true, instantBook: true },
+      maintenance: { app: false, web: false, msg: 'Darna fait peau neuve. Retour dans quelques minutes.' },
+      booking: { holdMin: 10, expireH: 24, freeCancelDays: 5, kycToPublish: true },
+      cms: { popup: { on: true, v: 1, title: 'Nuits dans le Sahara', text: 'Ksour, oasis et ciel étoilé : -15 % sur les séjours à Tozeur, Douz et Tataouine jusqu’à fin décembre.', media: 'img/ksar-flag.jpg', mediaType: 'image', cta: 'Voir les séjours', link: 'cat:desert', target: 'both' },
+        hero: { title: 'Ta prochaine escapade en Tunisie.', subtitle: 'Dars, villas et houchs vérifiés, de Tabarka à Tataouine. Paie en dinars par carte, D17 ou Flouci.', image: 'img/hero-door.jpg' } } };
     const activity = [{ at: Date.now() - 36e5, t: 'Clara Martin a réservé Dar Yasmine', k: 'book' }, { at: Date.now() - 72e5, t: 'Nouvelle annonce à modérer : Dar Kerkennah', k: 'list' }, { at: Date.now() - 1e8, t: 'Rania Khelifi a envoyé ses documents KYC', k: 'kyc' }];
     return { v: VERSION, exps, expBookings: [{ code: 'EXP-1204', eid: 1, guest: 'u2', date: day(4), people: 2, total: 170, status: 'confirmed' }], listings, users, bookings, threads, reviews, disputes, promos, settings, activity, holds: [], ledger: [], audit: [], payouts: [], userData: { u1: { favs: [1, 6], notifs: [{ id: 1, t: 'Ton séjour à Djerba approche', d: 'Arrivée dans 12 jours à Houch El Bahr.', at: day(0), read: false, k: 'route' }, { id: 2, t: 'Code promo BIENVENUE10', d: '-10 % sur ta prochaine réservation.', at: day(-2), read: false, k: 'tag' }], prefs: blankPrefs(), points: 2340 } }, me: 'u1', hostMe: 'selma' };
   }
 
+  /* complete demo profiles (fictional people, specimen documents) */
+  function enrich(u, i) {
+    const P = {
+      u1: ['+216 22 345 678', 'amine@darna.tn', '1994-03-12', 'Rue de Marseille 14', 'Tunis', 'Sfax', 'Ingénieur, fan de randonnée et de vieilles médinas.', 'Arabe, français, anglais'],
+      u2: ['+33 6 12 34 56 78', 'clara@darna.tn', '1990-07-02', '8 rue Mercière', 'Lyon', 'Lyon', 'Photographe, deuxième voyage en Tunisie.', 'Français, anglais'],
+      u3: ['+216 98 111 222', 'youssef.k@exemple.tn', '1998-11-30', 'Route de Gremda km 4', 'Sfax', 'Kerkennah', '', 'Arabe, français'],
+      u4: ['+39 333 123 4567', 'marco.r@exemple.it', '1987-05-21', 'Via Roma 12', 'Palerme', 'Palerme', '', 'Italien, anglais'],
+      u5: ['+216 55 777 888', 'rania.k@exemple.tn', '2000-01-09', 'Avenue Léopold Senghor', 'Sousse', 'Monastir', 'Étudiante en architecture.', 'Arabe, français, anglais'],
+      u6: ['+216 00 000 000', 'x91@exemple.com', '', '', '—', '', '', ''],
+      'h-selma': ['+216 20 456 789', 'selma@darna.tn', '1982-09-15', 'Rue Habib Thameur 3', 'Sidi Bou Saïd', 'Tunis', 'Je restaure des dars depuis 2015. Mar7ba bikom !', 'Arabe, français, anglais'],
+      'h-karim': ['+216 23 987 654', 'karim@darna.tn', '1979-12-01', 'Avenue de la République 40', 'Hammamet', 'Nabeul', 'Architecte, propriétaire de villas au Cap Bon.', 'Arabe, français, italien'],
+      'h-leila': ['+216 52 222 333', 'leila.m@exemple.tn', '1985-04-18', 'Rue du Pacha 22', 'Tunis', 'Mahdia', 'Maison d’hôtes familiale dans la médina.', 'Arabe, français'],
+      'h-hedi': ['+216 97 444 555', 'hedi.j@exemple.tn', '1990-06-06', 'Route de Tataouine', 'Tataouine', 'Médenine', '', 'Arabe, allemand, français'],
+      'h-moncef': ['+216 21 666 777', 'moncef.g@exemple.tn', '1975-02-27', 'Houmt Souk', 'Djerba', 'Djerba', 'Djerbien, guide et hôte depuis 2018.', 'Arabe, français, anglais']
+    }[u.id] || ['', '', '', '', u.city || '', '', '', ''];
+    const city = u.city && CITIES[u.city] ? u.city : (CITIES[P[4]] ? P[4] : 'Tunis');
+    const docs = u.kyc === 'none' ? [] : [['cin_recto', 'Carte d’identité · recto'], ['cin_verso', 'Carte d’identité · verso'], ['selfie', 'Selfie avec la pièce']].concat(u.id.startsWith('h-') ? [['domicile', 'Justificatif de domicile'], ['propriete', 'Titre de propriété ou contrat']] : []).map(([type, label], k) => ({ type, label, ref: 'specimen:' + type, status: u.kyc === 'ok' ? 'ok' : u.kyc === 'ko' && k === 2 ? 'ko' : 'pending', at: Date.now() - 864e5 * (5 + k) }));
+    return { ...u, residence: P[4] || u.city || '', phone: P[0], email: P[1], birth: P[2], address: P[3], city, gov: GOV[city] || '', origin: P[5], bio: P[6], langs: P[7], cin: u.id === 'u6' ? '' : String(8000000 + (i * 7919) % 999999).padStart(8, '0'), avatar: null, suspended: false, kycDocs: docs, kycNotes: u.kyc === 'ko' ? [{ at: Date.now() - 864e5, by: 'Modération', t: 'Selfie illisible et visage ne correspondant pas à la pièce.' }] : [], kycHistory: [{ at: Date.now() - 864e5 * 6, t: u.kyc === 'none' ? 'Compte créé' : 'Documents envoyés' }].concat(u.kyc === 'ok' ? [{ at: Date.now() - 864e5 * 4, t: 'Identité validée · badge vérifié' }] : []), notes: [], verifiedAt: u.kyc === 'ok' ? Date.now() - 864e5 * 4 : null };
+  }
   function blankPrefs() { return { lang: 'fr', cur: 'TND', theme: 'light', onboarded: false, recent: [], recentSearch: [] }; }
   const GOVS = ['Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba', 'Kairouan', 'Kasserine', 'Kébili', 'Le Kef', 'Mahdia', 'La Manouba', 'Médenine', 'Monastir', 'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana', 'Sousse', 'Tataouine', 'Tozeur', 'Tunis', 'Zaghouan'];
   /* demo accounts for the server (password for all: darna2027) */

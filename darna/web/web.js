@@ -15,12 +15,12 @@
   function nav(cur) {
     const st = S().settings;
     return `${st.bannerOn && !banClosed ? `<div class="topban">${ic('gift', 16)} ${esc(st.banner)}<button data-act="ban" aria-label="Fermer">${ic('x', 16)}</button></div>` : ''}
-    <header class="wnav wrapx" id="wnav"><a href="#home" class="row g10" aria-label="Accueil Darna">${logo(40)}<span class="wm" style="font-size:28px">darna<i>.</i></span></a>
+    <header class="wnav wrapx" id="wnav"><a href="#home" class="row g10" aria-label="Accueil Darna">${logo(40)}<span class="wm" style="font-size:28px">${esc(((S().settings.brand || {}).name || 'darna').toLowerCase())}<i>.</i></span></a>
       <nav class="links">${[['home', 'Logements'], ['search', 'Carte'], ['trips', 'Mes voyages'], ['host', 'Devenir hôte']].map(([k, n]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}">${n}</a>`).join('')}</nav>
       <div class="row g10 s14 b" style="position:relative"><button class="chip" data-act="cur">${ic('globe', 16)} FR · ${S().prefs.cur}</button><a href="#favs" class="icon-btn flat" aria-label="Favoris">${ic('heart', 18)}${S().favs.length ? `<b class="dotn" style="position:absolute;top:-4px;right:-4px">${S().favs.length}</b>` : ''}</a>
         <button class="row g10 rip" data-act="menu" style="border:1px solid var(--line);border-radius:30px;padding:5px 5px 5px 14px;background:var(--card)" aria-label="Menu du compte">${ic('menu', 18)}<span class="av" style="width:32px;height:32px;font-size:13px;background:linear-gradient(135deg,var(--blue2),var(--deep))">A</span></button>
-        <div class="umenu" id="umenu"><div style="padding:10px 12px">${St.needsLogin() ? `<button class="btn btn-o btn-sm btn-w" data-act="login">Se connecter</button>` : `<b>${esc(St.userName(S().me))}</b><p class="muted s12">${St.mode === "server" ? esc(St.me.email) : "Démo locale"}</p>`}</div><div class="hr"></div>
-          <a href="#trips">${ic('route', 18)} Mes voyages</a><a href="#favs">${ic('heart', 18)} Favoris</a><a href="app.html" target="_blank">${ic('phone', 18)} Ouvrir l’app mobile</a><a href="#host">${ic('home', 18)} Devenir hôte</a><a href="admin.html" target="_blank">${ic('grid', 18)} Back-office admin</a><div class="hr"></div>${St.mode === 'server' && St.me ? `<button data-act="logout">${ic('logout', 18)} Se déconnecter</button>` : ''}<button data-act="theme">${ic('moon', 18)} Mode ${S().prefs.theme === 'dark' ? 'clair' : 'sombre'}</button></div></div></header>`;
+        <div class="umenu" id="umenu"><div style="padding:10px 12px">${St.needsLogin() ? `<button class="btn btn-o btn-sm btn-w" data-act="login">Se connecter</button>` : `<b>${UI.nameWithBadge(S().me)}</b><p class="muted s12">${St.mode === "server" ? esc(St.me.email) : "Démo locale"}</p>`}</div><div class="hr"></div>
+          <a href="#profil">${ic('user', 18)} Mon profil & vérification</a><a href="#trips">${ic('route', 18)} Mes voyages</a><a href="#favs">${ic('heart', 18)} Favoris</a><a href="app.html" target="_blank">${ic('phone', 18)} Ouvrir l’app mobile</a><a href="#host">${ic('home', 18)} Devenir hôte</a><a href="admin.html" target="_blank">${ic('grid', 18)} Back-office admin</a><div class="hr"></div>${St.mode === 'server' && St.me ? `<button data-act="logout">${ic('logout', 18)} Se déconnecter</button>` : ''}<button data-act="theme">${ic('moon', 18)} Mode ${S().prefs.theme === 'dark' ? 'clair' : 'sombre'}</button></div></div></header>`;
   }
   const foot = () => `<footer class="wfoot wrapx"><div class="row sb wrap g32" style="align-items:flex-start"><div class="col g12" style="max-width:320px"><div class="row g10">${logo(36, true)}<span class="wm" style="color:#fff;font-size:26px">darna<i>.</i></span></div><p class="s14" style="line-height:1.6">La plateforme tunisienne de location courte durée. Logements vérifiés, paiement en dinars, assistance 7j/7.</p></div>${[['Assistance', ['Centre d’aide', 'Darna Cover', 'Annulations', 'Signaler un problème']], ['Hôtes', ['Mettre sa dar sur Darna', 'Assurance hôte', 'Ressources', 'Communauté']], ['Darna', ['À propos', 'Carrières', 'Presse', 'Conditions']]].map(([a, b]) => `<div class="col g10"><b style="color:#fff">${a}</b>${b.map(x => `<span class="s14">${x}</span>`).join('')}</div>`).join('')}</div><div class="hr" style="background:#1d4152;margin:28px 0 18px"></div><span class="s13">© 2027 Darna · Tunis · Prototype de démonstration, données fictives</span></footer>`;
   const cats = () => `<div class="wcats wrapx">${St.CATS.map(([k, i, n]) => `<button class="wcat ${Q.cat === k ? 'on' : ''}" data-cat="${k}">${ic(i, 26)}<span>${n}</span></button>`).join('')}</div>`;
@@ -29,12 +29,13 @@
   /* ---------- pages ---------- */
   function home() {
     const L = list(), k = St.kpis();
-    return `${nav('home')}<section class="whero"><div class="bg" style="background-image:url(img/hero-door.jpg)"></div><div class="shade"></div>
+    const hero = (S().settings.cms || {}).hero || {};
+    return `${nav('home')}<section class="whero"><div class="bg" style="background-image:url('${hero.image ? St.fileUrl(hero.image) : 'img/hero-door.jpg'}')"></div><div class="shade"></div>
       <div class="hcol"><div class="hc hc1"><img src="img/sidi-house.jpg" alt="Maison à Sidi Bou Saïd"></div><div class="hc hc2"><img src="img/villa-pool.jpg" alt="Villa avec piscine"></div><div class="hc hc3"><img src="img/medina-patio.jpg" alt="Patio en médina"></div>
         <div class="hpill hp1">${ic('star', 14)} 4,97 · Dar Yasmine</div><div class="hpill hp2"><span class="av" style="width:28px;height:28px;font-size:12px;background:var(--sahara)">S</span><span class="col"><b class="s13">Selma a accepté</b><span class="s12" style="color:#5E6B78">Réservation confirmée</span></span></div></div>
       <div class="wrapx" style="position:relative"><div class="ct"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff;animation:fadeUp .8s var(--ease) .2s both">${ic('sparkle', 13)} Nouveau · réserve aussi depuis l’app Darna</span>
-        <h1 style="margin-top:18px">${['Ta', 'prochaine', 'escapade'].map((w, i) => `<span class="w"><span style="animation-delay:${.25 + i * .12}s">${w}</span></span> `).join('')}<br><span class="w"><span style="animation-delay:.65s;color:var(--sahara)">en Tunisie.</span></span></h1>
-        <p class="s18" style="margin-top:18px;opacity:.92;line-height:1.5;max-width:520px;animation:fadeUp .8s var(--ease) .8s both">Dars, villas et houchs vérifiés, de Tabarka à Tataouine. Paie en dinars par carte, D17 ou Flouci.</p>
+        <h1 style="margin-top:18px">${hero.title ? esc(hero.title).split(' ').map((w, i, arr) => `<span class="w"><span style="animation-delay:${.25 + i * .1}s;${i === arr.length - 1 ? 'color:var(--sahara)' : ''}">${w}</span></span> `).join('') : `${['Ta', 'prochaine', 'escapade'].map((w, i) => `<span class="w"><span style="animation-delay:${.25 + i * .12}s">${w}</span></span> `).join('')}<br><span class="w"><span style="animation-delay:.65s;color:var(--sahara)">en Tunisie.</span></span>`}</h1>
+        <p class="s18" style="margin-top:18px;opacity:.92;line-height:1.5;max-width:520px;animation:fadeUp .8s var(--ease) .8s both">${esc(hero.subtitle || 'Dars, villas et houchs vérifiés, de Tabarka à Tataouine. Paie en dinars par carte, D17 ou Flouci.')}</p>
         <div class="row g24" style="margin-top:24px;animation:fadeUp .8s var(--ease) 1s both">${[[k.active, 'logements en ligne'], [4.9, 'note moyenne', 1], [24, 'gouvernorats']].map(([v, l, d]) => `<div class="col"><b class="s28" data-count="${v}" data-dec="${d ? 1 : 0}">0</b><span class="s13" style="opacity:.8">${l}</span></div>`).join('')}</div></div>
       ${searchForm()}</div></section>
       ${cats()}
@@ -65,7 +66,7 @@
       <div class="row sb wrap g12" style="margin-bottom:18px"><div class="col g4"><h1 class="s28 xb" style="letter-spacing:-.025em">${esc(l.t)}</h1><span class="row g8 s14">${stars(l.r, l.n)} · ${h.superhost ? '<b>Superhôte</b> · ' : ''}<span class="u">${esc(l.city)}, ${esc(l.gov)}</span></span></div><div class="row g16 s14 b"><button class="row g6 u" data-act="share">${ic('share', 16)} Partager</button><button class="row g6 u" data-fav="${l.id}">${ic('heart', 16)} ${isFav(l.id) ? 'Enregistré' : 'Enregistrer'}</button></div></div>
       <div class="wgal">${ph.map((p, i) => `<button data-lb="${i}" aria-label="Agrandir la photo"><img src="${p}" alt=""></button>`).join('')}<button class="chip" data-lb="0" style="position:absolute;right:16px;bottom:16px;cursor:pointer">${ic('grid', 15)} Toutes les photos</button></div>
       <div class="wdet-row"><div class="col g24 f1">
-        <div class="col g4"><h2 class="s24 xb">${esc(l.type)} · hôte : ${esc(h.short)}</h2><span class="s16">${l.g} voyageurs · ${l.bd} chambres · ${l.bt} salle(s) de bain</span></div>
+        <div class="col g4"><h2 class="s24 xb">${esc(l.type)} · hôte : ${esc(h.short)}${UI.isVerified('h-' + l.host) ? ' ' + UI.badge(20) : ''}</h2><span class="s16">${l.g} voyageurs · ${l.bd} chambres · ${l.bt} salle(s) de bain</span></div>
         <div class="box row g16" style="padding:18px"><span class="av" style="background:${h.av};width:54px;height:54px;font-size:20px">${h.short[0]}</span><div class="col f1"><b class="s16">${esc(h.name)}</b><span class="muted s14">${h.superhost ? 'Superhôte · ' : ''}hôte depuis ${h.since} · parle ${h.langs}</span></div><a class="btn btn-l" href="app.html" target="_blank">${ic('chat', 16)} Écrire (app)</a></div>
         <div class="col g16">${[['key', 'Arrivée autonome', 'Boîte à clés, code envoyé dans l’app'], ['shield', 'Darna Cover', 'Remboursé si le logement ne correspond pas à l’annonce'], [l.instant ? 'zap' : 'clock', l.instant ? 'Réservation instantanée' : 'Sur demande', l.instant ? 'Confirmée immédiatement' : 'L’hôte répond sous 24 h']].map(([i, a, b]) => `<div class="row g14">${ic(i, 26)}<div class="col"><b>${a}</b><span class="muted s14">${b}</span></div></div>`).join('')}</div>
         <div class="hr"></div><p class="s16" style="line-height:1.7;max-width:720px">Murs blanchis à la chaux, portes bleues cloutées et jasmin dans le patio : ${esc(l.short)} a été restaurée par des artisans locaux. Terrasse, cuisine équipée, linge fourni, et tout à quelques minutes à pied.</p>
@@ -108,6 +109,15 @@
     const L = S().favs.map(id => St.listing(id)).filter(Boolean);
     return `${nav()}<div class="wrapx page-in" style="padding-top:30px;padding-bottom:40px"><h1 class="s32 xb" style="letter-spacing:-.03em">Favoris</h1><p class="muted s15" style="margin:6px 0 24px">${L.length} logement(s) · partagés avec l’app mobile</p><div class="wgrid">${L.map(card).join('') || '<p class="muted">Clique sur un cœur pour enregistrer un logement.</p>'}</div></div>${foot()}`;
   }
+  function profil() {
+    if (St.needsLogin()) return `${nav('profil')}<div class="wrapx page-in" style="max-width:640px;margin:0 auto;padding:60px 0"><div class="box col g14" style="padding:28px;align-items:flex-start">${UI.badge(40)}<b class="s24">Vérification d’identité des voyageurs et des hôtes</b><p class="muted s15" style="line-height:1.6">Connecte-toi pour compléter ton profil et obtenir le badge bleu.</p><button class="btn btn-o" data-act="login">Se connecter</button></div></div>${foot()}`;
+    const u = St.user(S().me) || {}, B = St.myBookings();
+    return `${nav('profil')}<div class="wrapx page-in" style="max-width:1100px;margin:0 auto;padding-top:34px;padding-bottom:60px"><div class="row g32 wrap" style="align-items:flex-start">
+      <aside class="box col g14" style="flex:0 1 320px;padding:22px;position:sticky;top:100px"><span class="av" style="width:84px;height:84px;font-size:30px;background:linear-gradient(135deg,var(--blue2),var(--deep));overflow:hidden">${u.avatar ? `<img src="${St.fileUrl(u.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((u.name || '?')[0])}</span><b class="s22">${UI.nameWithBadge(u.id, u.name)}</b>${UI.kycStatus(u)}
+        ${[['pin', (u.city || '—') + (u.origin ? ' · originaire de ' + u.origin : '')], ['calendar', 'Membre depuis ' + (u.joined || '—')], ['route', B.length + ' voyage(s)'], ['globe', u.langs || '—']].map(([i, t2]) => `<span class="row g8 s14">${ic(i, 16)} ${esc(t2)}</span>`).join('')}
+        <div class="hr"></div><p class="s13 muted" style="line-height:1.5">${ic('shield', 14)} Le badge bleu indique que Darna a vérifié la pièce d’identité et le selfie. Il est obligatoire pour publier un logement.</p></aside>
+      <section class="col g16" style="flex:1 1 520px"><span class="eyebrow">Profil</span><h1 class="xb" style="font-size:38px;letter-spacing:-.03em">Vérification d’identité</h1><div class="box" style="padding:22px" id="wkyc"></div></section></div></div>${foot()}`;
+  }
   function host() {
     return `${nav('host')}<div class="wrapx page-in" style="max-width:1100px;margin:0 auto;padding-top:40px;padding-bottom:60px"><div class="row g32 wrap" style="align-items:center">
       <div class="col g16" style="flex:1 1 400px"><span class="eyebrow">Devenir hôte</span><h1 style="font-size:48px;line-height:1.05;letter-spacing:-.04em" class="xb">Ta dar, tes revenus, <span style="color:var(--blue)">ton rythme</span>.</h1><p class="s16 muted" style="line-height:1.6">Publie gratuitement. Darna prend ${S().settings.hostFee} % par réservation, tu fixes tes prix et tes dates.</p>
@@ -120,9 +130,11 @@
   /* ---------- router ---------- */
   function route() {
     const h = (location.hash || '#home').slice(1); const [pg, id] = h.split('-');
-    const html = pg === 'search' ? search() : pg === 'room' ? room(+id) : pg === 'checkout' ? checkout(+id) : pg === 'trips' ? trips(root.dataset.tt || 'up') : pg === 'favs' ? favs() : pg === 'host' ? host() : home();
+    const html = pg === 'search' ? search() : pg === 'room' ? room(+id) : pg === 'checkout' ? checkout(+id) : pg === 'trips' ? trips(root.dataset.tt || 'up') : pg === 'favs' ? favs() : pg === 'host' ? host() : pg === 'profil' ? profil() : home();
     const keep = root.dataset.page === h ? window.scrollY : 0; root.dataset.page = h;
     root.innerHTML = html; window.scrollTo(0, keep);
+    const wk = $('#wkyc', root); if (wk) UI.kycForm(wk, { done: () => { route(); petals(document.body, 18); } });
+    UI.maintenance('web', document.body);
     $$('.car', root).forEach(carousel); reveal(root); countUp($('.whero', root) || document.createElement('i'));
     if (pg === 'home' || !pg) { const m = TnMap($('#hmap', root), { uid: 'wh', fitW: 560, center: [390, 330], heat: [{ c: 'Hammamet', r: 34 }, { c: 'Tunis', r: 30 }, { c: 'Sousse', r: 26 }, { c: 'Djerba', r: 30 }, { c: 'Tozeur', r: 18 }] }); m.setPins(St.listings().slice(0, 9).map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: money(l.p) })), 1); }
     if (pg === 'search') {
@@ -216,7 +228,8 @@
     });
     root.addEventListener('mouseover', (e) => { const h = e.target.closest('[data-hover]'); if (h && mapApi && root.dataset.page === 'search') mapApi.highlight(+h.dataset.hover); });
     addEventListener('hashchange', route);
-    St.on((evt, local) => { if (evt.type === 'error') { if (evt.status === 401) loginModal(() => route()); else toast(esc(evt.text), 'alert'); return; } if (local) return; if (!(root.dataset.page || '').startsWith('checkout')) route(); if (evt.text) live(document.body, evt.text); });
+    St.on((evt, local) => { if (evt.type === 'error') { if (evt.status === 401) loginModal(() => route()); else toast(esc(evt.text), 'alert'); return; } if (local) return; const pg = root.dataset.page || ''; if (!pg.startsWith('checkout') && !(pg === 'profil' && root.contains(document.activeElement) && document.activeElement !== document.body)) route(); else UI.maintenance('web', document.body); if (evt.text) live(document.body, evt.text); });
   }
-  window.DarnaWeb = { mount(el) { root = el; document.documentElement.classList.toggle('dark', S().prefs.theme === 'dark'); bind(); route(); } };
+  function popLink(link) { const [k, v] = String(link).split(':'); if (k === 'cat') { Q.cat = v; location.hash = 'search'; route(); } if (k === 'room') location.hash = 'room-' + v; }
+  window.DarnaWeb = { mount(el) { root = el; Store.channel = 'web'; document.documentElement.classList.toggle('dark', S().prefs.theme === 'dark'); bind(); route(); if (!UI.maintenance('web', document.body)) setTimeout(() => UI.popup('web', document.body, popLink), 1400); } };
 })();
