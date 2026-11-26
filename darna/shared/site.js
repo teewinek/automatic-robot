@@ -24,11 +24,12 @@
       document.addEventListener('click', (e) => { if (!e.target.closest('.help-search')) res.classList.remove('on'); });
     }
 
+    const lw = document.getElementById('lwx'); if (lw && window.Weather) Weather.card(lw, lw.dataset.city);
     /* interactive map on the city guides */
     const m = document.getElementById('citymap');
     if (m && FX.TnMap && window.DATA) {
       const c = m.dataset.city, xy = Store.proj(...Store.CITIES[c]);
-      const api = FX.TnMap(m, { uid: 'city', fitW: 520, center: xy, onPin: (id) => { if (+id) location.href = base + 'web.html#room-' + id; } });
+      const api = FX.TnMap(m, { uid: 'city', fitW: 520, center: xy, weather: true, onPin: (id) => { if (+id) location.href = base + 'web.html#room-' + id; } });
       const pins = Store.listings().filter(l => Store.GOV[l.city] === Store.GOV[c] || l.city === c).map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: l.p + ' DT' }));
       if (api && api.setPins) api.setPins(pins.length ? pins : [{ id: 0, x: xy[0], y: xy[1], label: c }], 1);
     }

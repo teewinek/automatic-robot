@@ -56,7 +56,7 @@
       <div class="dim" id="dim"></div><div class="homebar"></div>`;
     screen.classList.toggle('dark', S().prefs.theme === 'dark'); screen.dir = S().prefs.lang === 'ar' ? 'rtl' : 'ltr';
     renderAll();
-    mapApi = TnMap($('#appmap'), { uid: 'a', fitW: 470, center: [345, 455], onPin: (id) => showMapCard(id) });
+    mapApi = TnMap($('#appmap'), { uid: 'a', fitW: 470, center: [345, 455], weather: true, onPin: (id) => showMapCard(id) });
     bind(); movePill(); badges();
   }
   function renderAll() { renderExplore(); renderFavs(); renderTrips(); renderInbox(); renderProfile(); }
@@ -240,6 +240,7 @@
         <div class="hr" style="margin:20px 0"></div>
         <h3 class="s20 rv">Où tu seras</h3><p class="muted s14" style="margin-top:4px">${esc(l.city)}, ${esc(l.gov)} · adresse exacte après réservation</p>
         <div class="minimap tnmap rv" id="lpmap"></div>
+        <h3 class="s20 rv" style="margin:22px 0 12px">Météo à ${esc(l.city)}</h3><div class="rv" id="lpwx"></div>
         <div class="hr" style="margin:20px 0"></div>
         <h3 class="s20 rv">${ic('star', 18)} ${l.r ? String(l.r).replace('.', ',') + ' · ' + l.n + ' avis' : 'Pas encore d’avis'}</h3>
         ${rv.length ? `<div class="hscroll" style="padding:14px 0 6px;margin:0 -22px;padding-left:22px">${rv.map(r => `<div class="rev"><div class="row g10"><span class="av" style="background:var(--deep);width:36px;height:36px">${esc(r.who[0])}</span><div class="col"><b class="s14">${esc(r.who)}</b><span class="muted s12">${esc(r.from)} · ${esc(r.d)}</span></div></div><p class="s12" style="margin-top:8px;color:var(--sahara)">${'★'.repeat(r.r)}</p><p class="s14" style="margin-top:4px;line-height:1.5">${esc(r.t)}</p></div>`).join('')}</div>` : ''}
@@ -253,6 +254,7 @@
     const p = push(html, (p) => {
       p.dataset.lid = id; carousel($('.car', p)); reveal(p); setTimeout(() => countUp(p), 400);
       $('#lpcal', p).innerHTML = calHTML(id, 1);
+      if (window.Weather) Weather.card($('#lpwx', p), l.city);
       setTimeout(() => { const m = TnMap($('#lpmap', p), { uid: 'l' + id, fitW: 120, center: l.xy, labels: ['Tunis', 'Sousse', 'Sfax', 'Djerba', 'Tozeur', 'Hammamet', 'Tataouine', 'Bizerte', 'Mahdia', 'Kélibia', 'Nabeul'] }); m.setPins([{ id: l.id, x: l.xy[0], y: l.xy[1], label: '⌂ ' + l.short }], l.id); }, 120);
       p.addEventListener('scroll', () => { const y = p.scrollTop; $('#lpbar', p).classList.toggle('on', y > 300); $('#sbar').classList.toggle('light', y < 300); $('.car-track', p).style.translate = `0 ${y * .4}px`; }, { passive: true });
       $('#sbar').classList.add('light');
@@ -544,6 +546,18 @@
     });
   }
 
+  /* ---------- photos of a listing (host): add, delete, reorder, cover ---------- */
+  function photoEditor(id) {
+    const l = St.listing(id); if (!l) return; let ph = [...l.photos], dirty = false;
+    push(`<div class="ptop" style="border-bottom:1px solid var(--line)"><button class="icon-btn flat" data-act="back" aria-label="Retour">${ic('back', 20)}</button><div class="col f1"><b class="s16">Photos</b><span class="muted s12">${esc(l.short)} · ${esc(l.city)}</span></div><button class="btn btn-b btn-sm" id="phsave" disabled>Enregistrer</button></div>
+      <div style="padding:16px 16px 60px" class="col g14"><div class="ph-preview" id="phprev"><img src="${St.fileUrl(ph[0])}" alt=""><span class="badge" style="background:var(--sahara)">${ic('star', 12)} Couverture</span></div><div id="phm"></div>
+      <p class="muted s12">${ic('info', 13)} Les voyageurs voient les photos dans cet ordre, dans l’app et sur le site. Les changements sont visibles tout de suite et enregistrés dans l’historique de l’annonce.</p></div>`, (p) => {
+      const save = $('#phsave', p), prev = $('#phprev img', p);
+      UI.photoManager($('#phm', p), { photos: ph, min: 1, host: screen, onChange: (x) => { ph = x; dirty = true; save.disabled = false; if (prev.getAttribute('src') !== St.fileUrl(ph[0])) { prev.animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' }); prev.src = St.fileUrl(ph[0]); } } });
+      save.onclick = () => { save.innerHTML = '<span class="spin"></span>'; St.editListing(id, { photos: ph }).then(() => { dirty = false; toast('Photos enregistrées · visibles dans l’app et sur le site', 'image', screen); back(); renderHost(); }).catch(() => { save.textContent = 'Enregistrer'; }); };
+    });
+  }
+
   /* ---------- identity verification and profile (badge bleu) ---------- */
   function kycPage() {
     if (St.needsLogin()) return loginSheet(kycPage);
@@ -634,7 +648,7 @@
     const hu = St.user('h-' + S().hostMe) || {}, gate = S().settings.booking && S().settings.booking.kycToPublish !== false && hu.kyc !== 'ok';
     const modBox = (l) => { const M = { review: ['info', 'En vérification'], changes: ['wait', 'Modifications demandées'], rejected: ['ko', 'Refusée'], pending: ['wait', 'En attente de vérification'] }[l.status]; if (!M) return ''; return `<div class="modbox st-${M[0]}"><div class="row sb g8"><b class="s13">${ic(l.status === 'rejected' ? 'x' : 'clock', 14)} ${M[1]}</b>${l.reviewDeadline && l.status !== 'rejected' ? `<span class="s12">Décision avant le ${dshort(l.reviewDeadline)}</span>` : ''}</div>${(l.modMsgs || []).slice(-3).map(m => `<div class="bub ${m.f === 'mod' ? 'in' : 'out'}" style="max-width:100%"><small>${m.f === 'mod' ? 'Équipe Darna' : 'Toi'}</small>${UI.linkify(m.t || '')}${UI.attHTML(m.att)}</div>`).join('')}<div class="row g6"><input class="f1" data-lmsgin="${l.id}" placeholder="Répondre à l’équipe Darna…" aria-label="Répondre à la modération" style="height:40px;border-radius:20px;border:1.5px solid var(--line);padding:0 14px;background:var(--bg);outline:0"><button class="icon-btn" data-lmsg="${l.id}" aria-label="Envoyer" style="background:var(--blue);color:#fff;width:40px;height:40px">${ic('send', 15)}</button></div>${l.status === 'changes' ? `<button class="btn btn-b btn-sm" data-resub="${l.id}">${ic('refresh', 15)} J’ai corrigé · renvoyer pour vérification</button>` : ''}</div>`; };
     return `${gate ? `<button class="card row g12 rv rip kyc-cta" data-act="kyc" style="padding:14px;text-align:left">${UI.badge(28)}<div class="col f1"><b class="s15">Identité à vérifier avant de publier</b><span class="s13 muted">${hu.kyc === 'pending' || hu.kyc === 'review' ? 'Ton dossier est en cours d’examen.' : 'Envoie ta CIN, un selfie et tes justificatifs.'}</span></div>${ic('chev', 18)}</button>` : ''}${mine.map(l => `<div class="card col g10 rv" style="padding:12px"><div class="row g12"><img src="${St.fileUrl(l.photos[0])}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover"><div class="col f1"><b class="s14">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${l.r ? String(l.r).replace('.', ',') + ' ★' : 'nouveau'}</span>${statusChip(l.status)}</div></div>
-        ${l.status === 'active' || l.status === 'paused' ? `<div class="row g8"><div class="step"><button data-hp="-10" data-id="${l.id}" aria-label="Baisser le prix">${ic('minus', 16)}</button><b class="tnum" style="min-width:70px">${money(l.p)}</b><button data-hp="10" data-id="${l.id}" aria-label="Augmenter le prix">${ic('plus', 16)}</button></div><span class="f1"></span><span class="s12 muted">${l.status === 'active' ? 'En ligne' : 'En pause'}</span><button class="sw ${l.status === 'active' ? 'on' : ''}" data-hpause="${l.id}" aria-label="Annonce en ligne"></button></div><button class="btn btn-l btn-sm" data-hcal="${l.id}">${ic('calendar', 15)} Calendrier, séjour minimum et arrivée${l.minNights > 1 ? ' · ' + l.minNights + ' nuits min.' : ''}${l.weekend ? ' · week-end +' + l.weekend + ' %' : ''}</button>` : modBox(l)}</div>`).join('')}
+        ${l.status === 'active' || l.status === 'paused' ? `<div class="row g8"><div class="step"><button data-hp="-10" data-id="${l.id}" aria-label="Baisser le prix">${ic('minus', 16)}</button><b class="tnum" style="min-width:70px">${money(l.p)}</b><button data-hp="10" data-id="${l.id}" aria-label="Augmenter le prix">${ic('plus', 16)}</button></div><span class="f1"></span><span class="s12 muted">${l.status === 'active' ? 'En ligne' : 'En pause'}</span><button class="sw ${l.status === 'active' ? 'on' : ''}" data-hpause="${l.id}" aria-label="Annonce en ligne"></button></div><button class="btn btn-l btn-sm" data-hphotos="${l.id}">${ic('image', 15)} Photos (${l.photos.length}) · ajouter, supprimer, ordre</button><button class="btn btn-l btn-sm" data-hcal="${l.id}">${ic('calendar', 15)} Calendrier, séjour minimum et arrivée${l.minNights > 1 ? ' · ' + l.minNights + ' nuits min.' : ''}${l.weekend ? ' · week-end +' + l.weekend + ' %' : ''}</button>` : modBox(l)}</div>`).join('')}
       <button class="btn btn-d btn-w rv" data-hk="wizard">${ic('plus', 18)} Ajouter un logement</button>`;
   }
   /* add-listing wizard → creates a pending listing that appears in admin moderation */
@@ -646,11 +660,11 @@
     const p = push(`<div id="wz" style="min-height:100%;display:flex;flex-direction:column"></div>`);
     const sug = () => { const near = St.listings().filter(l => St.GOV[l.city] === St.GOV[W.city]); return near.length ? Math.round(near.reduce((a, l) => a + l.p, 0) / near.length / 10) * 10 : 200; };
     const body = () => [
-      () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Quel type de logement ?</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">${[['Dar traditionnelle', 'arch'], ['Villa entière', 'pool'], ['Appartement', 'home'], ['Houch djerbien', 'island'], ['Ghorfa', 'dune'], ['Chalet', 'tree']].map(([n, i]) => `<button class="opt ${W.type === n ? 'on' : ''}" data-w="type" data-v="${n}">${ic(i, 28)}<b class="s14">${n}</b></button>`).join('')}</div>`,
+      () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Quel type de logement ?</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">${[['Dar traditionnelle', 'arch'], ['Villa entière', 'pool'], ['Appartement', 'home'], ['Houch djerbien', 'island'], ['Ghorfa', 'dune'], ['Chalet', 'tree'], ['Hôtel / maison d’hôtes', 'building'], ['Chambre d’hôtes', 'bed']].map(([n, i]) => `<button class="opt ${W.type === n ? 'on' : ''}" data-w="type" data-v="${n}">${ic(i, 28)}<b class="s14">${n}</b></button>`).join('')}</div>`,
       () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Où se trouve-t-il ?</h1><p class="muted s14" style="margin-top:6px">L’adresse exacte n’est partagée qu’après réservation.</p><div class="fld" style="margin-top:16px"><label for="wcity">Ville</label><select id="wcity">${Object.keys(St.CITIES).sort().map(c => `<option ${W.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="card" style="height:300px;margin-top:14px;overflow:hidden;position:relative"><div class="tnmap" id="wmap" style="position:absolute;inset:0"></div></div><p class="s13 muted" style="margin-top:8px">Gouvernorat : <b id="wgov">${St.GOV[W.city]}</b></p>`,
       () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Combien de personnes ?</h1><div style="margin-top:16px">${[['g', 'Voyageurs'], ['bd', 'Chambres'], ['bt', 'Salles de bain']].map(([k, n]) => `<div class="row sb" style="padding:18px 0;border-bottom:1px solid var(--line)"><b class="s16">${n}</b><div class="step"><button data-wn="${k}" data-d="-1" aria-label="Moins">${ic('minus', 16)}</button><b>${W[k]}</b><button data-wn="${k}" data-d="1" aria-label="Plus">${ic('plus', 16)}</button></div></div>`).join('')}</div>`,
       () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Quels équipements ?</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">${Object.entries(St.AMEN).map(([k, [i, n]]) => `<button class="opt ${W.am.includes(k) ? 'on' : ''}" data-w="am" data-v="${k}">${ic(i, 24)}<b class="s13">${n}</b></button>`).join('')}</div>`,
-      () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Ajoute des photos</h1><p class="muted s14" style="margin-top:6px">Choisis au moins 2 photos dans ta galerie. La première sera la couverture.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px">${St.PHOTOS.map(ph => `<button class="ph-pick ${W.photos.includes(ph) ? 'on' : ''}" data-w="ph" data-v="${ph}" aria-label="Photo"><img src="img/${ph}.jpg" alt=""><span class="n">${W.photos.indexOf(ph) + 1}</span></button>`).join('')}</div>`,
+      () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Ajoute des photos</h1><p class="muted s14" style="margin-top:6px">Au moins 2 photos. Envoie les tiennes ou choisis dans la galerie. Glisse pour changer l’ordre : la première est la couverture.</p><div id="wzpm" style="margin-top:14px"></div>`,
       () => `<h1 class="s28 xb" style="letter-spacing:-.03em">Titre et prix</h1><div class="fld" style="margin-top:16px"><label for="wt">Titre de l’annonce</label><input id="wt" maxlength="60" placeholder="Ex : Dar Zitouna, patio et terrasse" value="${esc(W.t)}"></div>
         <div class="card col g10" style="padding:18px;margin-top:16px;align-items:center"><span class="muted s13">Prix par nuit</span><div class="step"><button data-wp="-10" aria-label="Baisser">${ic('minus', 18)}</button><b style="font-size:38px;letter-spacing:-.03em;min-width:150px;text-align:center" class="tnum">${money(W.p)}</b><button data-wp="10" aria-label="Augmenter">${ic('plus', 18)}</button></div>
         <button class="row g8 s13 b" data-w="sug" style="color:var(--blue)">${ic('sparkle', 15)} Prix conseillé à ${esc(W.city)} : ${money(sug())}</button><span class="muted s12">Tu reçois ${money(Math.round(W.p * (1 - S().settings.hostFee / 100)))} par nuit après commission</span></div>
@@ -662,6 +676,7 @@
         <div class="lp-foot"><button class="b u" data-w="prev" ${W.step ? '' : 'style="visibility:hidden"'}>Retour</button><button class="btn ${W.step === steps.length - 1 ? 'btn-o' : 'btn-d'}" data-w="next" ${ok ? '' : 'disabled'}>${W.step === steps.length - 1 ? 'Publier l’annonce' : 'Suivant'}</button></div>`;
       if (W.step === 1) { const m = TnMap($('#wmap', p), { uid: 'wz', fitW: 300, center: St.proj(...St.CITIES[W.city]) }); const xy = St.proj(...St.CITIES[W.city]); m.setPins([{ id: 1, x: xy[0], y: xy[1], label: '⌂ Ton logement' }], 1); $('#wcity', p).onchange = (e) => { W.city = e.target.value; render(); }; }
       if (W.step === 5) $('#wt', p).oninput = (e) => W.t = e.target.value;
+      if (W.step === 4) UI.photoManager($('#wzpm', p), { photos: W.photos, min: 0, host: screen, onChange: (ph) => { W.photos = ph; const n = $('[data-w=next]', p); if (n) n.disabled = ph.length < 2; } });
     };
     p.addEventListener('click', (e) => {
       const w = e.target.closest('[data-w]'); const wn = e.target.closest('[data-wn]'); const wp = e.target.closest('[data-wp]');
@@ -766,6 +781,7 @@
       const hp = e.target.closest('[data-hp]'); if (hp) { const l = S().listings.find(x => x.id === +hp.dataset.id); St.updateListing(l.id, { p: Math.max(50, l.p + +hp.dataset.hp) }); renderHost(); return; }
       const hpz = e.target.closest('[data-hpause]'); if (hpz) { const l = S().listings.find(x => x.id === +hpz.dataset.hpause); St.updateListing(l.id, { status: l.status === 'active' ? 'paused' : 'active' }); toast(l.status === 'active' ? 'Annonce en ligne' : 'Annonce mise en pause', 'eye', screen); renderHost(); renderExplore(); return; }
       const inf = e.target.closest('[data-info]'); if (inf) return openInfo(inf.dataset.info);
+      const hph = e.target.closest('[data-hphotos]'); if (hph) return photoEditor(+hph.dataset.hphotos);
       const lm = e.target.closest('[data-lmsg]'); if (lm) { const inp = $(`[data-lmsgin="${lm.dataset.lmsg}"]`, screen); const v = inp && inp.value.trim(); if (!v) return; St.listingMsg(+lm.dataset.lmsg, v); toast('Message envoyé à l’équipe Darna', 'send', screen); setTimeout(() => renderHost(), 150); return; }
       const rs = e.target.closest('[data-resub]'); if (rs) { St.resubmitListing(+rs.dataset.resub).then(() => { toast('Annonce renvoyée pour vérification', 'check', screen); renderHost(); }).catch(() => { }); return; }
       const a = e.target.closest('[data-act]'); if (!a) { const sw = e.target.closest('[data-sw]'); if (sw) sw.classList.toggle('on'); return; }

@@ -93,7 +93,7 @@
         <div class="hr"></div><p class="s16" style="line-height:1.7;max-width:720px">Murs blanchis à la chaux, portes bleues cloutées et jasmin dans le patio : ${esc(l.short)} a été restaurée par des artisans locaux. Terrasse, cuisine équipée, linge fourni, et tout à quelques minutes à pied.</p>
         <div class="hr"></div><b class="s20">Ce que propose ce logement</b><div class="amen">${l.am.map(a => `<div>${ic(St.AMEN[a][0], 24)}<span>${St.AMEN[a][1]}</span></div>`).join('')}</div>
         <div class="hr"></div><b class="s20">Disponibilités</b><p class="muted s14">Clique sur l’arrivée puis le départ. Les dates barrées sont déjà réservées.</p><div id="rcal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:30px;max-width:640px"></div>
-        <div class="hr"></div><b class="s20">Où tu seras</b><div style="height:340px;border-radius:24px;overflow:hidden;position:relative"><div class="tnmap" id="dmap" style="position:absolute;inset:0"></div></div>
+        <div class="hr"></div><b class="s20">Où tu seras</b><div style="height:340px;border-radius:24px;overflow:hidden;position:relative"><div class="tnmap" id="dmap" style="position:absolute;inset:0"></div></div><b class="s20">Météo à ${esc(l.city)}</b><div id="dwx"></div>
         <div class="hr"></div><b class="s20">${ic('star', 18)} ${l.r ? String(l.r).replace('.', ',') + ' · ' + l.n + ' avis' : 'Pas encore d’avis'}</b>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px">${rv.map(r => `<div class="col g8"><div class="row g10"><span class="av" style="background:var(--deep)">${esc(r.who[0])}</span><div class="col"><b>${esc(r.who)}</b><span class="muted s13">${esc(r.from)} · ${esc(r.d)}</span></div></div><span style="color:var(--sahara)">${'★'.repeat(r.r)}</span><p class="s15" style="line-height:1.55">${esc(r.t)}</p></div>`).join('') || '<p class="muted">Sois le premier à laisser un avis après ton séjour.</p>'}</div>
       </div>
@@ -160,14 +160,14 @@
     const wk = $('#wkyc', root); if (wk) UI.kycForm(wk, { done: () => { route(); petals(document.body, 18); } });
     UI.maintenance('web', document.body);
     $$('.car', root).forEach(carousel); reveal(root); countUp($('.whero', root) || document.createElement('i'));
-    if (pg === 'home' || !pg) { const m = TnMap($('#hmap', root), { uid: 'wh', fitW: 560, center: [390, 330], heat: [{ c: 'Hammamet', r: 34 }, { c: 'Tunis', r: 30 }, { c: 'Sousse', r: 26 }, { c: 'Djerba', r: 30 }, { c: 'Tozeur', r: 18 }] }); m.setPins(St.listings().slice(0, 9).map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: money(l.p) })), 1); }
+    if (pg === 'home' || !pg) { const m = TnMap($('#hmap', root), { uid: 'wh', fitW: 560, center: [390, 330], weather: true, heat: [{ c: 'Hammamet', r: 34 }, { c: 'Tunis', r: 30 }, { c: 'Sousse', r: 26 }, { c: 'Djerba', r: 30 }, { c: 'Tozeur', r: 18 }] }); m.setPins(St.listings().slice(0, 9).map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: money(l.p) })), 1); }
     if (pg === 'search') {
-      const L = list(); mapApi = TnMap($('#smap', root), { uid: 'ws', fitW: 470, center: [370, 400], onPin: pop, onMove: () => { const z = $('#zonebtn', root); if (z) z.style.display = ''; } }); mapApi.setPins(L.map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: Q.total ? money(St.quote(l, Q.start, Q.end, Q.g).total) : money(l.p) })));
+      const L = list(); mapApi = TnMap($('#smap', root), { uid: 'ws', fitW: 470, center: [370, 400], weather: true, onPin: pop, onMove: () => { const z = $('#zonebtn', root); if (z) z.style.display = ''; } }); mapApi.setPins(L.map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: Q.total ? money(St.quote(l, Q.start, Q.end, Q.g).total) : money(l.p) })));
       if (Q.city) { const c = St.proj(...St.CITIES[Q.city]); setTimeout(() => mapApi.flyTo(c[0], c[1], 220), 400); }
       $('#scity', root).onchange = (e) => { Q.city = e.target.value; route(); }; $('#ssort', root).onchange = (e) => { Q.sort = e.target.value; route(); };
     }
     if (pg === 'room') {
-      const l = St.listing(+id); if (!l) return; const m = TnMap($('#dmap', root), { uid: 'wd', fitW: 160, center: l.xy }); m.setPins([{ id: l.id, x: l.xy[0], y: l.xy[1], label: '⌂ ' + l.short }], l.id);
+      const l = St.listing(+id); if (!l) return; if (window.Weather) Weather.card($('#dwx', root), l.city); const m = TnMap($('#dmap', root), { uid: 'wd', fitW: 160, center: l.xy }); m.setPins([{ id: l.id, x: l.xy[0], y: l.xy[1], label: '⌂ ' + l.short }], l.id);
       const upd = () => { $('#wbook', root).innerHTML = bookBox(l); $('#rcal', root).innerHTML = cal(l.id); ['bin', 'bout', 'bg'].forEach(k => $('#' + k, root).onchange = () => { Q.start = $('#bin', root).value; Q.end = $('#bout', root).value <= Q.start ? (() => { const d = new Date(Q.start); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })() : $('#bout', root).value; Q.g = +$('#bg', root).value; upd(); }); };
       upd(); let picking = 'start';
       $('#rcal', root).onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b || b.classList.contains('dis')) return; const d = b.dataset.day; if (picking === 'start' || d <= Q.start) { Q.start = d; const n = new Date(d); n.setDate(n.getDate() + 1); Q.end = n.toISOString().slice(0, 10); picking = 'end'; } else { Q.end = d; picking = 'start'; } upd(); };

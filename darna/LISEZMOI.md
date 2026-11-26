@@ -61,6 +61,22 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - **Support client et litiges** : envoi de fichiers (photo, PDF, vidéo) et de liens, réponses rapides, statut des conversations, priorité, assignation, délai (SLA) et décision avec montant remboursé.
 - **Paiements & versements** : flux de trésorerie, soldes par hôte, lot de versements, rapprochement réservations/transactions, grand livre filtrable.
 
+## Carte, monde et météo réelle
+
+- La carte montre maintenant **le monde entier** autour de la Tunisie (Natural Earth, domaine public), la Tunisie restant mise en valeur (contour orange lumineux quand on dézoome). Bouton globe : vol animé vers le monde, puis retour sur la Tunisie.
+- **Intro animée** à l’ouverture : la caméra descend de la Méditerranée vers la Tunisie pendant que la côte se dessine, puis les prix apparaissent.
+- **Météo réelle** (bouton soleil) via Open-Meteo, service gratuit sans clé : température, soleil, nuages qui passent, pluie qui tombe, orages, pour 16 villes, sur la carte de l’app, du site, de l’admin et des pages des villes. Un clic sur une ville donne le détail.
+- **Prévisions sur 7 jours** sur chaque logement (app, site, pages Google) et chaque page de ville.
+- Si le service météo est injoignable, une estimation saisonnière s’affiche, clairement indiquée comme telle.
+- `shared/world.js` est généré par `tools/build-world.js` à partir des paquets npm `world-atlas` et `topojson-client`.
+
+## Photos des logements et des hôtels
+
+- Dans l’app (mode hôte › Annonces › Photos), dans l’assistant d’ajout et dans l’admin (Annonces › Éditer) : **ajouter** (plusieurs photos d’un coup, depuis le téléphone ou la galerie Darna), **supprimer**, **réordonner en glissant**, **choisir la couverture**.
+- Les grandes photos sont **réduites et compressées** avant l’envoi (1 800 px maximum).
+- Le serveur vérifie que seul l’hôte de l’annonce (ou la modération) peut modifier ses photos, et refuse les références dangereuses.
+- Nouveaux types : « Hôtel / maison d’hôtes » et « Chambre d’hôtes ».
+
 ## Pages d’aide, d’information et référencement (SEO)
 
 - **31 pages** comme sur les grandes plateformes, adaptées à la Tunisie : Centre d’aide (avec recherche), Assistance sécurité (197, 198, 190), Darna Protect, Lutte contre la discrimination, Assistance handicap, Options d’annulation, Problème de voisinage, Paiements ; Mettez votre logement / hôtel / expérience / service sur Darna, Darna Protect hôtes, Ressources, Community Center, Hébergement responsable, Cours gratuit, Co-hôte, Parrainage ; À propos, Édition été 2026, Newsroom, Carrières, Investisseurs, Cartes cadeaux, Séjours d’urgence, Application ; Conditions, Confidentialité, Cookies, Mentions légales.

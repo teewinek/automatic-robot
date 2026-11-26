@@ -182,33 +182,42 @@
         <pattern id="grid${opts.uid}" width="41.5" height="50" patternUnits="userSpaceOnUse"><path d="M41.5 0H0V50" fill="none" stroke="${dark ? '#123a52' : '#b2d9f0'}" stroke-width=".8"/></pattern>
         <radialGradient id="heat${opts.uid}"><stop offset="0" stop-color="#F07F2D" stop-opacity=".75"/><stop offset=".5" stop-color="#E8475B" stop-opacity=".35"/><stop offset="1" stop-color="#E8475B" stop-opacity="0"/></radialGradient>
       </defs>
-      <rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="url(#sea${opts.uid})"/><rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="url(#grid${opts.uid})"/>
+      <rect x="-16000" y="-5600" width="32000" height="16000" fill="url(#sea${opts.uid})"/><rect x="-16000" y="-5600" width="32000" height="16000" fill="url(#grid${opts.uid})" class="grid"/>
+      ${window.WORLD ? `<path d="${window.WORLD}" class="world"/>` : ''}
       <g class="waves">${[0, 1, 2].map(i => `<path d="M520 ${150 + i * 60} q20 -8 40 0 t40 0" fill="none" stroke="${dark ? '#1d4a66' : '#e6f4fc'}" stroke-width="2" stroke-linecap="round" style="animation-delay:${i * .7}s"/>`).join('')}</g>
       <path d="${G.DZ}" class="nb"/><path d="${G.LY}" class="nb"/><path d="${G.IT}" class="nb"/>
+      <path d="${G.TN}" class="tn-glow"/>
       <path d="${G.TN}" class="land" filter="url(#lsh${opts.uid})"/>
-      <path d="${G.TN}" class="land-stroke"/>
+      <path d="${G.TN}" class="land-stroke" pathLength="1000"/>
+      <g class="wx"></g>
       <ellipse cx="${D.proj(8.6, 33.75)[0]}" cy="${D.proj(8.6, 33.75)[1]}" rx="48" ry="16" class="chott"/>
       <g class="heat">${(opts.heat || []).map(h => { const [x, y] = D.proj(...D.CITIES[h.c]); return `<circle cx="${x}" cy="${y}" r="${h.r}" fill="url(#heat${opts.uid})"><animate attributeName="r" values="${h.r * .85};${h.r * 1.08};${h.r * .85}" dur="3s" repeatCount="indefinite"/></circle>`; }).join('')}</g>
       <g class="route"></g>
       <g class="labels">${cityLabels.map(c => { const [x, y] = D.proj(...D.CITIES[c]); return `<g class="city"><circle cx="${x}" cy="${y}" r="2.6"/><text x="${x + 5}" y="${y + 3.5}">${c}</text></g>`; }).join('')}
-        <text x="${D.proj(11.6, 37.9)[0]}" y="${D.proj(11.6, 37.9)[1]}" class="sea-t">Mer Méditerranée</text><text x="${D.proj(6.2, 32.5)[0]}" y="${D.proj(6.2, 32.5)[1]}" class="cty">ALGÉRIE</text><text x="${D.proj(11.9, 31.3)[0]}" y="${D.proj(11.9, 31.3)[1]}" class="cty">LIBYE</text><text x="${D.proj(8.2, 33.62)[0]}" y="${D.proj(8.2, 33.62)[1]}" class="chott-t">Chott el Jérid</text></g>
+        <text x="${D.proj(11.6, 37.9)[0]}" y="${D.proj(11.6, 37.9)[1]}" class="sea-t">Mer Méditerranée</text>${[['ALGÉRIE', 2.6, 28.2], ['LIBYE', 17.5, 27], ['FRANCE', 2.4, 46.6], ['ESPAGNE', -4, 40], ['ITALIE', 12.5, 42.6], ['GRÈCE', 22, 39.4], ['ÉGYPTE', 29.5, 26.6], ['MAROC', -6.5, 32], ['MALI', -2, 17.5], ['NIGER', 9.5, 17.5], ['TCHAD', 18.5, 15.5], ['TURQUIE', 34, 39], ['ALLEMAGNE', 10.3, 51.2], ['ARABIE SAOUDITE', 44, 24]].map(([n, lo, la]) => `<text x="${D.proj(lo, la)[0]}" y="${D.proj(lo, la)[1]}" class="cty far-l" text-anchor="middle">${n}</text>`).join('')}<text x="${D.proj(10.2, 34.2)[0]}" y="${D.proj(10.2, 34.2)[1]}" class="tn-l" text-anchor="middle">TUNISIE</text><text x="${D.proj(6.2, 32.5)[0]}" y="${D.proj(6.2, 32.5)[1]}" class="cty">ALGÉRIE</text><text x="${D.proj(11.9, 31.3)[0]}" y="${D.proj(11.9, 31.3)[1]}" class="cty">LIBYE</text><text x="${D.proj(8.2, 33.62)[0]}" y="${D.proj(8.2, 33.62)[1]}" class="chott-t">Chott el Jérid</text></g>
     </svg><div class="pins"></div>`;
     const svg = $('svg', el), pinsEl = $('.pins', el);
-    let pins = [];
+    let pins = [], wxc = [], tools = null, wxOn = false, wxData = null;
+    const fx = document.createElement('div'); fx.className = 'map-fx'; fx.innerHTML = '<span class="cl c1"></span><span class="cl c2"></span><span class="cl c3"></span><span class="sunglow"></span>'; el.insertBefore(fx, pinsEl);
+    const wxl = document.createElement('div'); wxl.className = 'wxl'; el.appendChild(wxl);
     function place() {
       const r = el.getBoundingClientRect(); const sc = Math.max(r.width / vb[2], r.height / vb[3]);
       const ox = (r.width - vb[2] * sc) / 2, oy = (r.height - vb[3] * sc) / 2;
       pins.forEach(p => { p.el.style.transform = `translate(${ox + (p.x - vb[0]) * sc}px, ${oy + (p.y - vb[1]) * sc}px)`; });
+      wxc.forEach(p => { p.el.style.transform = `translate(${ox + (p.x - vb[0]) * sc}px, ${oy + (p.y - vb[1]) * sc}px)`; });
       svg.style.setProperty('--ls', (vb[2] / 400).toFixed(3));
+      const far = vb[2] > 1300, world = vb[2] > 5000; el.classList.toggle('far', far); el.classList.toggle('worldv', world);
+      if (tools) { const g = $('[data-mt=globe]', tools); if (g) g.classList.toggle('on', far); }
     }
     function setView(v) { vb = v; svg.setAttribute('viewBox', vb.map(n => n.toFixed(2)).join(' ')); place(); }
     function flyTo(cx, cy, w, dur = 900) {
       const r = el.getBoundingClientRect(), ar = r.height / r.width; const h = w * ar;
       const from = [...vb], to = [cx - w / 2, cy - h / 2, w, h], t0 = performance.now();
-      const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; setView(from.map((f, i) => f + (to[i] - f) * e)); if (k < 1) requestAnimationFrame(step); };
+      const fw = Math.log(from[2]), tw = Math.log(to[2]);
+      const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; const wv = Math.exp(fw + (tw - fw) * e), hv = wv * (from[3] / from[2] + (to[3] / to[2] - from[3] / from[2]) * e); const cx2 = from[0] + from[2] / 2 + (to[0] + to[2] / 2 - from[0] - from[2] / 2) * e, cy2 = from[1] + from[3] / 2 + (to[1] + to[3] / 2 - from[1] - from[3] / 2) * e; setView([cx2 - wv / 2, cy2 - hv / 2, wv, hv]); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     }
-    function fit() { const r = el.getBoundingClientRect(); if (!r.width) return; const ar = r.height / r.width; const w = opts.fitW || 420; const c = opts.center || [330, 470]; setView([c[0] - w / 2, c[1] - w * ar / 2, w, w * ar]); }
+    function fit(anim, dur) { const r = el.getBoundingClientRect(); if (!r.width) return; const ar = r.height / r.width; const w = opts.fitW || 420; const c = opts.center || [330, 470]; if (anim) return flyTo(c[0], c[1], w, dur || 1500); setView([c[0] - w / 2, c[1] - w * ar / 2, w, w * ar]); }
     function setPins(list, active) {
       pinsEl.innerHTML = ''; pins = list.map((l, i) => {
         const b = document.createElement('button'); b.className = 'mpin' + (l.id === active ? ' on' : ''); b.innerHTML = `<span>${l.label}</span>`; b.style.setProperty('--i', i);
@@ -223,9 +232,9 @@
     if (opts.interactive !== false) {
       const ptrs = new Map(); let last = null, lastDist = 0;
       const toWorld = (cx, cy) => { const r = el.getBoundingClientRect(); const sc = Math.max(r.width / vb[2], r.height / vb[3]); const ox = (r.width - vb[2] * sc) / 2, oy = (r.height - vb[3] * sc) / 2; return [vb[0] + (cx - r.left - ox) / sc, vb[1] + (cy - r.top - oy) / sc, sc]; };
-      const zoomAt = (cx, cy, f) => { const [wx, wy] = toWorld(cx, cy); const nw = Math.max(40, Math.min(900, vb[2] * f)); const k = nw / vb[2]; setView([wx - (wx - vb[0]) * k, wy - (wy - vb[1]) * k, nw, vb[3] * k]); };
+      const zoomAt = (cx, cy, f) => { const [wx, wy] = toWorld(cx, cy); const nw = Math.max(40, Math.min(26000, vb[2] * f)); const k = nw / vb[2]; setView([wx - (wx - vb[0]) * k, wy - (wy - vb[1]) * k, nw, vb[3] * k]); };
       el.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { passive: false });
-      el.addEventListener('pointerdown', (e) => { if (e.target.closest('.mpin,.map-ui')) return; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; el.classList.add('grab'); });
+      el.addEventListener('pointerdown', (e) => { if (e.target.closest('.mpin,.map-ui,.wxchip')) return; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; el.classList.add('grab'); });
       el.addEventListener('pointermove', (e) => {
         if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
         if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (lastDist) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, lastDist / d); lastDist = d; return; }
@@ -236,8 +245,59 @@
       el.addEventListener('dblclick', (e) => zoomAt(e.clientX, e.clientY, .6));
       el.zoomBy = (f) => { const r = el.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); };
     }
-    new ResizeObserver(() => { if (!el._fitted) { fit(); el._fitted = 1; } else place(); }).observe(el);
-    return { setPins, flyTo, fit, highlight, route, get view() { return vb; } };
+    /* weather: animated sun, clouds and rain on the map, temperature chips per city */
+    function setWeather(data) {
+      wxData = data; const g = $('.wx', svg); wxl.innerHTML = ''; wxc = [];
+      if (!data || !wxOn) { g.innerHTML = ''; el.classList.remove('wx-on'); fx.style.setProperty('--cloud', 0); place(); return; }
+      el.classList.add('wx-on'); let cl = 0, n = 0;
+      g.innerHTML = Object.entries(data).filter(([c]) => c[0] !== '_' && D.CITIES[c]).map(([c, w], i) => {
+        const [x, y] = D.proj(...D.CITIES[c]), k = window.Weather ? Weather.info(w.code, w.day).k : 'sun'; cl += w.cloud || 0; n++;
+        const sun = ['sun', 'part'].includes(k) ? `<circle cx="${x}" cy="${y}" r="16" class="wsunglow" style="animation-delay:${i * .2}s"/>` : '';
+        const clouds = ['part', 'partn', 'cloud', 'rain', 'storm', 'fog', 'snow'].includes(k) ? `<g class="wcloud" style="animation-delay:${-i * 1.7}s">${[[-8, -6, 11], [4, -9, 13], [14, -5, 10]].map(([dx, dy, r]) => `<circle cx="${x + dx}" cy="${y + dy - 10}" r="${r * (k === 'part' || k === 'partn' ? .7 : 1)}"/>`).join('')}</g>` : '';
+        const rain = ['rain', 'storm', 'snow'].includes(k) ? `<g class="wrain ${k}">${Array.from({ length: 7 }, (_, j) => `<line x1="${x - 14 + j * 5}" y1="${y - 6}" x2="${x - 17 + j * 5}" y2="${y + 2}" style="animation-delay:${(j * .13 + i * .07) % 1}s"/>`).join('')}</g>` : '';
+        const bolt = k === 'storm' ? `<path class="wbolt2" d="M${x} ${y - 12}l-4 8h4l-3 7 8-10h-4l3-5z"/>` : '';
+        return `<g class="wcity" style="--i:${i}">${sun}${rain}${clouds}${bolt}</g>`;
+      }).join('');
+      Object.entries(data).filter(([c]) => c[0] !== '_' && D.CITIES[c]).forEach(([c, w], i) => {
+        const [x, y] = D.proj(...D.CITIES[c]); const b = document.createElement('button'); b.className = 'wxchip'; b.style.setProperty('--i', i);
+        const inf = window.Weather ? Weather.info(w.code, w.day) : { t: '' };
+        b.innerHTML = `${window.Weather ? Weather.icon(w.code, w.day, 22) : ''}<b>${w.t}°</b>`; b.title = `${c} · ${inf.t} · ${w.t}°C · vent ${w.wind} km/h`; b.setAttribute('aria-label', b.title);
+        b.addEventListener('click', (e) => { e.stopPropagation(); showWx(c, w, inf); opts.onWeather && opts.onWeather(c, w); });
+        wxl.appendChild(b); wxc.push({ x, y, el: b });
+      });
+      fx.style.setProperty('--cloud', Math.min(1, (cl / Math.max(1, n)) / 70).toFixed(2));
+      let src = $('.wx-src2', el); if (!src) { src = document.createElement('span'); src.className = 'wx-src2 map-ui'; el.appendChild(src); }
+      src.textContent = data._real ? 'Météo en direct · Open-Meteo' : 'Météo estimée (hors ligne)'; place();
+    }
+    function showWx(c, w, inf) {
+      let pop = $('.wxpop', el); if (!pop) { pop = document.createElement('div'); pop.className = 'wxpop map-ui'; el.appendChild(pop); }
+      pop.innerHTML = `<button class="wxpop-x" aria-label="Fermer">×</button>${window.Weather ? Weather.icon(w.code, w.day, 54) : ''}<div><b>${c}</b><span class="wx-pt">${w.t}°C</span><span>${inf.t} · vent ${w.wind} km/h</span></div>`;
+      pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on'); pop.querySelector('.wxpop-x').onclick = () => pop.classList.remove('on');
+    }
+    async function weather(on) {
+      wxOn = on !== undefined ? on : !wxOn; if (tools) $('[data-mt=wx]', tools)?.classList.toggle('on', wxOn);
+      if (!wxOn) return setWeather(wxData);
+      if (!wxData && window.Weather) { el.classList.add('wx-loading'); try { wxData = await Weather.current(opts.wxCities || cityLabels); } catch (e) { } el.classList.remove('wx-loading'); }
+      setWeather(wxData);
+    }
+    const world = () => { if (vb[2] > 1300) { fit(true); } else flyTo(D.proj(10, 38)[0], D.proj(10, 38)[1], 9000, 1800); };
+    if (opts.interactive !== false && opts.tools !== false) {
+      tools = document.createElement('div'); tools.className = 'map-tools map-ui';
+      tools.innerHTML = `<button data-mt="globe" aria-label="Voir le monde ou revenir à la Tunisie" title="Monde / Tunisie">${ic('globe', 18)}</button><button data-mt="wx" aria-label="Afficher la météo" title="Météo en direct">${ic('sun', 18)}</button>`;
+      tools.addEventListener('click', (e) => { const b = e.target.closest('[data-mt]'); if (!b) return; e.stopPropagation(); if (b.dataset.mt === 'globe') world(); else weather(); });
+      tools.addEventListener('pointerdown', (e) => e.stopPropagation()); el.appendChild(tools);
+    }
+    /* cinematic intro: from the Mediterranean down to Tunisia, while the coastline draws itself */
+    const intro = opts.intro !== undefined ? opts.intro : opts.interactive !== false;
+    new ResizeObserver(() => {
+      if (!el._fitted) {
+        const r = el.getBoundingClientRect(); if (!r.width) return; el._fitted = 1;
+        if (intro && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const c = opts.center || [330, 470], w = (opts.fitW || 420) * 9, ar = r.height / r.width; setView([c[0] - w / 2, c[1] - w * ar / 2 - 900, w, w * ar]); el.classList.add('intro'); setTimeout(() => fit(true, 2200), 250); setTimeout(() => el.classList.remove('intro'), 2800); }
+        else fit();
+        if (opts.weather) setTimeout(() => weather(true), intro ? 2300 : 0);
+      } else place();
+    }).observe(el);
+    return { setPins, flyTo, fit, highlight, route, weather, setWeather, get view() { return vb; } };
   }
 
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

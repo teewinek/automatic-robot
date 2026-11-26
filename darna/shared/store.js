@@ -122,6 +122,7 @@
     async upload(file, opts = {}) {
       const okType = /^(image\/(jpeg|png|webp)|application\/pdf|video\/(mp4|webm))$/.test(file.type);
       if (!okType) throw new Error('Format accepté : JPG, PNG, WEBP, PDF, MP4 ou WEBM.');
+      if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size > 350 * 1024 && !opts.raw) file = await shrink(file);
       if (mode === 'local') {
         if (file.size > 2.5 * 1024 * 1024) throw new Error('En démo locale, 2,5 Mo maximum par fichier. Lance le serveur pour envoyer de gros fichiers.');
         const ref = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
@@ -145,6 +146,14 @@
     },
     feature: (k) => !S.settings.features || S.settings.features[k] !== false
   };
+  /* resize big photos (max 1800 px, JPEG 82 %) so they load fast and fit in demo storage */
+  function shrink(file) {
+    return new Promise((ok) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => ok(b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', .82); };
+      img.onerror = () => { URL.revokeObjectURL(url); ok(file); }; img.src = url;
+    });
+  }
   function shade(hex, pct) { const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c + (pct > 0 ? (255 - c) : c) * pct / 100))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   /* specimen documents for the demo data (clearly marked, no real identity) */
   function specimen(type, name) {

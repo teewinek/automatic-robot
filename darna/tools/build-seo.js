@@ -98,13 +98,14 @@ GUIDES.forEach(g => {
     + `<div class="wrapx pg-main" style="padding-top:56px;padding-bottom:20px">
       <div class="facts rv">${[['Prix moyen / nuit', avg ? price(avg) + ' DT' : '—'], ['Logements', shown.length + (near.length ? ' à ' + g.city : ' dans la région')], ['Meilleure période', g.season.split(',')[0].replace(/\.$/, '')], ['Aéroport', g.airport || 'Tunis-Carthage (TUN)']].map(([a, b]) => `<div class="fact"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
       <section class="pg-sec rv"><h2>${near.length ? `Logements à ${esc(g.city)}` : region.length ? `Logements dans le gouvernorat de ${esc(g.gov)}` : 'Nos coups de cœur en Tunisie'}</h2><div class="lcards">${shown.map(l => card(l, base)).join('')}</div></section>
+      <section class="pg-sec rv"><h2>Météo à ${esc(g.city)} cette semaine</h2><div id="lwx" data-city="${esc(g.city)}"></div></section>
       <section class="pg-sec rv"><h2>Que faire à ${esc(g.city)} ?</h2><ul class="pg-list">${g.todo.map(t => `<li>${ic('check', 16)}<span>${esc(t)}</span></li>`).join('')}</ul></section>
       <section class="pg-sec rv" style="position:relative"><h2>Sur la carte</h2><div class="tnmap" id="citymap" data-city="${esc(g.city)}" style="height:380px;border-radius:24px;overflow:hidden;position:relative;background:var(--soft)"></div></section>
       <section class="pg-sec rv"><h2>Questions fréquentes</h2><div class="pg-faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}${ic('chev', 18)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>
       <section class="pg-sec rv"><h2>Autres destinations</h2><div class="city-grid">${others.map(o => `<a class="city-card" href="${base}location-vacances/${o.slug}.html"><img src="${base}img/${cityImg(o.city)}.jpg" alt="${esc(o.city)}" loading="lazy"><span class="cc-go">${ic('chev', 18)}</span><span class="cc"><b>${esc(o.city)}</b><span>${esc(o.k)}</span></span></a>`).join('')}</div></section></div>`;
   const jsonld = [crumbsLD(crumbs), faqLD(faq), { '@context': 'https://schema.org', '@type': 'TouristDestination', name: g.city, description: g.lead, geo: { '@type': 'GeoCoordinates', latitude: R.CITIES[g.city][1], longitude: R.CITIES[g.city][0] }, containedInPlace: { '@type': 'Country', name: 'Tunisie' } },
     { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: shown.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/logement/${listingSlug(l)}.html`, name: l.t })) }];
-  write(rel, shell({ rel, title: `Location de vacances ${g.city} : dars, villas, appartements | Darna`, desc: g.d, img: cityImg(g.city), body, jsonld, extraScripts: '<script src="../shared/geo.js" defer></script>' }), g.featured ? 0.8 : 0.5);
+  write(rel, shell({ rel, title: `Location de vacances ${g.city} : dars, villas, appartements | Darna`, desc: g.d, img: cityImg(g.city), body, jsonld, extraScripts: '<script src="../shared/geo.js" defer></script><script src="../shared/world.js" defer></script><script src="../shared/weather.js" defer></script>' }), g.featured ? 0.8 : 0.5);
 });
 
 /* destinations index */
@@ -131,6 +132,7 @@ LISTINGS.forEach(l => {
         <div class="col" style="gap:34px"><section class="pg-sec"><h2>${esc(l.type)} · hôte : ${esc(H.short)}</h2><p>${l.g} voyageurs · ${l.bd} chambre${l.bd > 1 ? 's' : ''} · ${l.bt} salle${l.bt > 1 ? 's' : ''} de bain${l.minNights > 1 ? ` · ${l.minNights} nuits minimum` : ''}</p><p>${esc(l.desc || '')}</p></section>
           <section class="pg-sec"><h2>Équipements</h2><div class="amen">${am.map(k => `<span>${ic(R.AMEN[k][0], 20)} ${esc(R.AMEN[k][1])}</span>`).join('')}</div></section>
           ${revs.length ? `<section class="pg-sec"><h2>Avis des voyageurs</h2><div class="pg-cards">${revs.map(r => `<div class="rev"><b>${esc(r.who || 'Voyageur')}${r.from ? ' · ' + esc(r.from) : ''}</b><span class="row g4 s13">${ic('star', 13)} ${r.r || 5}/5</span><p style="margin:0;font-size:14.5px">${esc(r.t || '')}</p></div>`).join('')}</div></section>` : ''}
+          <section class="pg-sec"><h2>Météo à ${esc(l.city)}</h2><div id="lwx" data-city="${esc(l.city)}"></div></section>
           <section class="pg-sec"><h2>À découvrir autour</h2><ul class="pg-list">${g.todo.slice(0, 4).map(t => `<li>${ic('check', 16)}<span>${esc(t)}</span></li>`).join('')}</ul><p><a href="${base}location-vacances/${g.slug}.html">Guide de ${esc(l.city)} ›</a></p></section></div>
         <aside class="sticky-book"><span class="s15"><b class="s24">${price(l.p)} DT</b> <span class="muted">par nuit</span></span>${l.instant ? `<span class="row g6 s13">${ic('zap', 15)} Réservation instantanée</span>` : ''}<span class="row g6 s13">${ic('shield', 15)} Inclus : Darna Protect</span><a class="btn btn-o btn-w" href="${base}web.html#room-${l.id}">Voir les dates et réserver</a><a class="btn btn-l btn-w" href="${base}app.html">${ic('phone', 16)} Ouvrir dans l’app</a><span class="muted s12">Paiement en dinars : carte, D17, Flouci, 3 fois.</span></aside></div></div>`;
   const [lon, lat] = R.CITIES[l.city];
@@ -139,7 +141,7 @@ LISTINGS.forEach(l => {
     containsPlace: { '@type': 'Accommodation', additionalType: 'EntirePlace', occupancy: { '@type': 'QuantitativeValue', value: l.g }, numberOfBedrooms: l.bd, numberOfBathroomsTotal: l.bt, amenityFeature: am.map(k => ({ '@type': 'LocationFeatureSpecification', name: R.AMEN[k][1], value: true })) },
     ...(l.r && l.n ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: l.r, ratingCount: l.n, bestRating: 5 } } : {}),
     makesOffer: { '@type': 'Offer', priceCurrency: 'TND', price: l.p, priceSpecification: { '@type': 'UnitPriceSpecification', price: l.p, priceCurrency: 'TND', unitText: 'nuit' } } }];
-  write(rel, shell({ rel, title: `${l.t} · ${l.city} | Darna`, desc: `${l.type} à ${l.city} pour ${l.g} voyageurs, ${l.bd} chambre(s), à partir de ${l.p} DT la nuit.${l.r ? ' Noté ' + String(l.r).replace('.', ',') + '/5.' : ''} Réservation en ligne, paiement en dinars.`.slice(0, 160), img: l.photos[0].replace(/^img\/|\.jpg$/g, ''), body, jsonld }), 0.7, 'daily');
+  write(rel, shell({ rel, extraScripts: '<script src="../shared/weather.js" defer></script>', title: `${l.t} · ${l.city} | Darna`, desc: `${l.type} à ${l.city} pour ${l.g} voyageurs, ${l.bd} chambre(s), à partir de ${l.p} DT la nuit.${l.r ? ' Noté ' + String(l.r).replace('.', ',') + '/5.' : ''} Réservation en ligne, paiement en dinars.`.slice(0, 160), img: l.photos[0].replace(/^img\/|\.jpg$/g, ''), body, jsonld }), 0.7, 'daily');
 });
 
 /* ---------- plan du site ---------- */

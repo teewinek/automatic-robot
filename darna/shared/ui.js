@@ -81,6 +81,49 @@
       catch (e) { b.textContent = 'Envoyer pour vérification'; b.disabled = false; }
     };
   }
+  /* photo manager for listings and hotels: add (upload or gallery), delete, drag to reorder, choose the cover */
+  function photoManager(el, opts = {}) {
+    const S = St(), max = opts.max || 12, min = opts.min || 1; let photos = [...(opts.photos || [])], gal = false;
+    const src = (p) => (S.PHOTOS.includes(p) ? `img/${p}.jpg` : S.fileUrl(p));
+    const changed = () => opts.onChange && opts.onChange([...photos]);
+    function draw(flipFrom) {
+      el.innerHTML = `<div class="pm"><div class="pm-head"><b class="s15">${photos.length} photo${photos.length > 1 ? 's' : ''}</b><span class="muted s12">Glisse pour réordonner · la première est la couverture</span></div>
+        <div class="pm-grid">${photos.map((p, i) => `<div class="pm-tile ${i ? '' : 'cover'}" data-i="${i}" style="--d:${i * 40}ms"><img src="${src(p)}" alt="Photo ${i + 1}" draggable="false"><span class="pm-n">${i ? i + 1 : ic('star', 12) + ' Couverture'}</span>
+          <div class="pm-acts">${i ? `<button type="button" data-pm="cover" title="Mettre en couverture" aria-label="Mettre en couverture">${ic('star', 15)}</button><button type="button" data-pm="left" aria-label="Avancer">${ic('back', 15)}</button>` : ''}${i < photos.length - 1 ? `<button type="button" data-pm="right" aria-label="Reculer">${ic('chev', 15)}</button>` : ''}<button type="button" data-pm="del" class="pm-del" aria-label="Supprimer la photo">${ic('trash', 15)}</button></div><span class="pm-grip" aria-hidden="true">⋮⋮</span></div>`).join('')}
+          ${photos.length < max ? `<label class="pm-add">${ic('camera', 24)}<b class="s13">Ajouter</b><span class="s12 muted">JPG, PNG, WEBP</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label>` : ''}</div>
+        <button type="button" class="pm-galbtn" data-pm="gal">${ic('image', 16)} ${gal ? 'Fermer la galerie' : 'Choisir dans la galerie Darna'}</button>
+        ${gal ? `<div class="pm-gal">${S.PHOTOS.map(p => `<button type="button" class="${photos.includes('img/' + p + '.jpg') ? 'on' : ''}" data-add="img/${p}.jpg"><img src="img/${p}.jpg" alt=""></button>`).join('')}</div>` : ''}</div>`;
+      if (flipFrom) $$('.pm-tile', el).forEach(t => { const r0 = flipFrom[photos[+t.dataset.i]]; if (!r0) return; const r1 = t.getBoundingClientRect(); const dx = r0.left - r1.left, dy = r0.top - r1.top; if (dx || dy) t.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' }); });
+      const inp = $('.pm-add input', el); if (inp) inp.onchange = async () => {
+        const files = [...inp.files].slice(0, max - photos.length); if (!files.length) return; const add = $('.pm-add', el); add.classList.add('loading');
+        for (const f of files) { try { const r = await S.upload(f, { public: true }); photos.push(r.ref); } catch (e) { toast(esc(e.message), 'alert', opts.host); } }
+        draw(); changed(); toast(files.length > 1 ? files.length + ' photos ajoutées' : 'Photo ajoutée', 'image', opts.host);
+      };
+    }
+    const rects = () => { const m = {}; $$('.pm-tile', el).forEach(t => m[photos[+t.dataset.i]] = t.getBoundingClientRect()); return m; };
+    const move = (from, to) => { if (to < 0 || to >= photos.length || from === to) return; const r = rects(); const [x] = photos.splice(from, 1); photos.splice(to, 0, x); draw(r); changed(); };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pm]'), add = e.target.closest('[data-add]');
+      if (add) { const p = add.dataset.add; if (photos.includes(p)) { if (photos.length <= min) return toast(`Garde au moins ${min} photo${min > 1 ? 's' : ''}`, 'alert', opts.host); photos = photos.filter(x => x !== p); } else if (photos.length < max) photos.push(p); draw(); changed(); return; }
+      if (!b) return; const t = b.closest('.pm-tile'), i = t ? +t.dataset.i : -1, k = b.dataset.pm;
+      if (k === 'gal') { gal = !gal; draw(); return; }
+      if (k === 'cover') move(i, 0); if (k === 'left') move(i, i - 1); if (k === 'right') move(i, i + 1);
+      if (k === 'del') { if (photos.length <= min) return toast(`Garde au moins ${min} photo${min > 1 ? 's' : ''}`, 'alert', opts.host); t.classList.add('out'); setTimeout(() => { const r = rects(); photos.splice(i, 1); draw(r); changed(); }, 260); }
+    });
+    /* drag to reorder (mouse and touch) */
+    let drag = null;
+    el.addEventListener('pointerdown', (e) => { const t = e.target.closest('.pm-tile'); if (!t || e.target.closest('button')) return; drag = { i: +t.dataset.i, t, x: e.clientX, y: e.clientY, on: false }; });
+    addEventListener('pointermove', (e) => {
+      if (!drag || !el.isConnected) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on && Math.hypot(dx, dy) > 8) { drag.on = true; drag.t.classList.add('dragging'); el.classList.add('sorting'); }
+      if (!drag.on) return; e.preventDefault(); drag.t.style.transform = `translate(${dx}px,${dy}px) scale(1.06) rotate(-2deg)`;
+      drag.t.style.pointerEvents = 'none'; const over = document.elementFromPoint(e.clientX, e.clientY); drag.t.style.pointerEvents = '';
+      const ot = over && over.closest('.pm-tile'); $$('.pm-tile', el).forEach(x => x.classList.toggle('over', x === ot && x !== drag.t)); drag.to = ot && ot !== drag.t ? +ot.dataset.i : null;
+    }, { passive: false });
+    addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; el.classList.remove('sorting'); if (!d.on) return; d.t.classList.remove('dragging'); d.t.style.transform = ''; if (d.to != null) move(d.i, d.to); else $$('.pm-tile', el).forEach(x => x.classList.remove('over')); });
+    draw();
+    return { get photos() { return [...photos]; }, set(p) { photos = [...p]; draw(); } };
+  }
   /* request forms and gift cards on the content pages (app, site and static pages) */
   function pageForms(el, opts = {}) {
     const host = opts.host;
@@ -104,5 +147,5 @@
       };
     });
   }
-  window.UI = { pageForms, badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
+  window.UI = { photoManager, pageForms, badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
 })();
