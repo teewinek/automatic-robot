@@ -5,7 +5,7 @@
   const St = Store, S = () => St.s;
   let collapsed = false, seenAt = 0; try { collapsed = localStorage.getItem('darna.admin.rail') === '1'; seenAt = +localStorage.getItem('darna.admin.seen') || 0; } catch (e) { }
   const newCount = () => S().activity.filter(x => x.at > seenAt).length;
-  let xf = 'all';
+  let xf = 'all', bview = 'list';
   let reqF = 'new', reqK = 'all', reqSel = null;
   let root, sec = 'dash', sel = null, lf = 'todo', lq = '', bf = 'all', bq = '', thSel = null, dSel = null, uSel = null, uTab = 'profil', uf = 'all', uq = '', liveF = 'all', livePaused = false, payF = 'all', anaK = 0, cmsTab = 'popup', setTab = 'brand', msgF = 'all';
 
@@ -114,7 +114,8 @@
       const R = S().bookings.filter(b => (bf === 'all' || b.status === bf) && (b.code + St.userName(b.guest) + (St.listing(b.lid) || {}).short).toLowerCase().includes(bq.toLowerCase()));
       return `${head('Réservations', `${S().bookings.length} réservations · clique une ligne pour voir l’historique et agir`, `<button class="btn btn-l btn-sm" data-a="csv-bookings">${ic('download', 15)} Exporter en CSV</button>`)}
         <div class="row g10 wrap rv"><div class="inp" style="flex:1 1 260px">${ic('search', 18)}<input id="bq" value="${esc(bq)}" placeholder="Code, voyageur, logement…" aria-label="Rechercher"></div>${['all', 'pending', 'confirmed', 'completed', 'cancelled'].map(k => `<button class="chip ${bf === k ? 'on' : ''}" data-bf="${k}">${k === 'all' ? 'Toutes' : BST[k][1]} <span style="opacity:.6">${k === 'all' ? S().bookings.length : S().bookings.filter(b => b.status === k).length}</span></button>`).join('')}</div>
-        <div class="panel rv" id="bkt">${bkTable(R)}</div>`;
+        <div class="row g8 rv"><button class="chip ${bview === 'list' ? 'on' : ''}" data-bv="list">${ic('list', 14)} Liste</button><button class="chip ${bview === 'plan' ? 'on' : ''}" data-bv="plan">${ic('calendar', 14)} Planning 30 jours</button></div>
+        ${bview === 'plan' ? planning() : `<div class="panel rv" id="bkt">${bkTable(R)}</div>`}`;
     },
     exp() {
       const X = S().expBookings, ok = X.filter(b => b.status !== 'cancelled');
@@ -231,6 +232,18 @@
         <div class="panel rv tbl"><table><thead><tr><th>Date</th><th>Par</th><th>Rôle</th><th>Action</th><th>Cible</th><th>Détail</th></tr></thead><tbody>${A.slice(0, 200).map(x => `<tr><td class="s13">${dt(x.at)}</td><td><b class="s13">${esc(x.by)}</b></td><td class="s13">${esc(x.role)}</td><td><span class="st st-info">${esc(x.action)}</span></td><td class="s13">${esc(x.target)}</td><td class="s13 muted">${esc(String(x.detail).slice(0, 90))}</td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Aucune action pour le moment.</td></tr>'}</tbody></table></div>`;
     }
   };
+
+  /* ---------- planning: every listing, the next 30 days ---------- */
+  function planning() {
+    const days = Array.from({ length: 30 }, (_, i) => St.day(i)), L = S().listings.filter(l => l.status === 'active');
+    const DOW = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+    const cell = (l, d) => { const b = S().bookings.find(x => x.lid === l.id && x.status !== 'cancelled' && x.start <= d && x.end > d); if (b) { const first = b.start === d || d === days[0]; return `<button class="pl-c bk ${b.status} ${first ? 'first' : ''}" data-bk="${b.code}" title="${b.code} · ${esc(St.userName(b.guest))} · ${dshort(b.start)} → ${dshort(b.end)}">${first ? esc(St.userName(b.guest).split(' ')[0]) : ''}</button>`; }
+      if ((S().blocks || []).some(x => x.lid === l.id && x.day === d)) return '<span class="pl-c blk" title="Bloqué par l’hôte"></span>'; return '<span class="pl-c"></span>'; };
+    const occ = L.length ? Math.round(L.reduce((a, l) => a + days.filter(d => S().bookings.some(x => x.lid === l.id && x.status !== 'cancelled' && x.start <= d && x.end > d)).length, 0) / (L.length * 30) * 100) : 0;
+    return `<div class="panel rv"><div class="row sb wrap g10" style="margin-bottom:12px"><div class="col"><b class="s16">Planning des ${L.length} logements en ligne</b><span class="muted s13">Taux d’occupation sur 30 jours : <b>${occ} %</b> · clique une réservation pour l’ouvrir</span></div><div class="row g12 s12"><span class="row g6"><i class="pl-lg confirmed"></i> Confirmée</span><span class="row g6"><i class="pl-lg pending"></i> En attente</span><span class="row g6"><i class="pl-lg blk"></i> Bloqué</span></div></div>
+      <div class="plan" style="--days:30"><div class="pl-r pl-h"><span class="pl-n"></span>${days.map(d => { const x = new Date(d); return `<span class="pl-d ${[0, 6].includes(x.getDay()) ? 'we' : ''}"><b>${x.getDate()}</b>${DOW[x.getDay()]}</span>`; }).join('')}</div>
+      ${L.map((l, i) => `<div class="pl-r" style="--i:${i}"><span class="pl-n"><img src="${St.fileUrl(l.photos[0])}" alt=""><b class="s13 ell">${esc(l.short)}</b></span>${days.map(d => cell(l, d)).join('')}</div>`).join('')}</div></div>`;
+  }
 
   /* ---------- listing review pane ---------- */
   function review(l) {
@@ -475,7 +488,7 @@
       const out = e.target.closest('[data-out]'); if (out) { $$('[data-out]', root).forEach(x => x.classList.toggle('on', x === out)); const b0 = S().bookings.find(x => x.code === (S().disputes.find(y => y.id === dSel) || {}).code); const r = $('#drf', root); if (r && b0) { r.value = /total/.test(out.dataset.out) ? b0.total : /rejetée|Résolu/.test(out.dataset.out) ? 0 : r.value; $('#drfv', root).textContent = fmt(+r.value) + ' DT'; } return; }
       const rq = e.target.closest('[data-rq]'); if (rq) { reqSel = rq.dataset.rq; render(true); return; }
       const rqs = e.target.closest('[data-rqs]'); if (rqs) { St.requestUpdate(reqSel, rqs.dataset.rqs).then(() => { render(true); toast(rqs.dataset.rqs === 'done' ? 'Demande traitée' : 'Statut mis à jour', 'check'); }).catch(() => { }); return; }
-      if (fl('xf', v => xf = v)) return;
+      if (fl('xf', v => xf = v)) return; if (fl('bv', v => bview = v)) return;
       const xt = e.target.closest('[data-xt]'); if (xt) { St.toggleExp(+xt.dataset.xt).then(r => { render(true); toast(r.on ? 'Remis en ligne dans l’app et sur le site' : 'Masqué de l’app et du site', 'check'); }).catch(() => { }); return; }
       const xe = e.target.closest('[data-xe]'); if (xe) return expModal(St.exp(+xe.dataset.xe));
       if (fl('rqf', v => { reqF = v; reqSel = null; })) return;

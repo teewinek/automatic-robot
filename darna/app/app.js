@@ -85,7 +85,7 @@
     const home = U.cat === 'all' && !U.city && U.vert === 'all', xp = U.vert === 'exps' || U.vert === 'services';
     const X = xp ? St.exps(U.vert === 'services' ? 'service' : 'exp').filter(e => !U.city || e.city === U.city || St.GOV[e.city] === St.GOV[U.city]) : [];
     el.innerHTML = `<div class="ex-head" id="exhead"><button class="sbox rip" data-act="search">${ic('search', 22)}<div class="col f1"><span class="t1">${esc(U.city) || t('where')}</span><span class="t2">${U.city ? 'Tunisie' : t('anywhere')} · ${dshort(U.start)} – ${dshort(U.end)} · ${gN()} ${t('guests')}</span></div><span class="icon-btn flat" data-act="filters" aria-label="Filtres">${ic('sliders', 18)}${filterCount() ? `<b class="dotn" style="position:absolute;top:-4px;right:-4px;background:var(--ink);color:var(--bg)">${filterCount()}</b>` : ''}</span></button>
-      <div class="averts" id="averts">${I3D.KEYS.map(k => `<button class="vt ${U.vert === k ? 'on' : ''}" data-vert="${k}" aria-pressed="${U.vert === k}">${I3D.svg(k, 38)}<span>${I3D.LABEL[k]}</span></button>`).join('')}</div>
+      <div class="averts" id="averts">${I3D.KEYS.map((k, n) => `<button class="vt ${U.vert === k ? 'on' : ''}" style="--n:${n}" data-vert="${k}" aria-pressed="${U.vert === k}">${I3D.svg(k, 38)}<span>${I3D.LABEL[k]}</span></button>`).join('')}</div>
       <div class="cats" id="cats" ${xp ? 'style="display:none"' : ''}>${St.CATS.map(([k, i, n]) => `<button class="cat ${U.cat === k ? 'on' : ''}" data-cat="${k}">${ic(i, 24)}<span>${n}</span></button>`).join('')}<i class="uline"></i></div></div>
       ${home && st.bannerOn ? `<button class="banner rip" data-act="copypromo">${ic('gift', 20)}<span class="f1">${esc(st.banner)}</span>${ic('chev', 16)}</button>` : ''}
       ${home && St.feature('ai') ? `<button class="hero-ai rip" data-act="ai"><span class="ai-i">${ic('sparkle', 24)}</span><span class="col f1"><b class="s15">Darna AI · Planificateur</b><span class="s12" style="opacity:.88">Dis ton envie, on te trouve la dar idéale</span></span>${ic('chev', 20)}</button>
@@ -102,7 +102,7 @@
       <div class="tools"><button class="chip" data-act="sort">${ic('sort', 15)} ${{ reco: 'Recommandés', asc: 'Prix croissant', desc: 'Prix décroissant', rate: 'Mieux notés' }[U.sort]}</button><span class="f1"></span><span class="s13 b">Prix total</span><button class="sw ${U.total ? 'on' : ''}" data-act="total" aria-label="Afficher le prix total"></button></div>
       ${U.hidden ? `<p class="s13 muted" style="padding:0 18px 12px">${ic('calendar', 14)} ${U.hidden} logement${U.hidden > 1 ? 's' : ''} déjà réservé${U.hidden > 1 ? 's' : ''} du ${dshort(U.start)} au ${dshort(U.end)} ${U.hidden > 1 ? 'sont masqués' : 'est masqué'}. <button class="b u" data-act="dates">Changer les dates</button></p>` : ''}
       <div id="lst">${loading ? skel() + skel() : L.length ? L.map(cardHTML).join('') : `<div class="empty"><div class="ill">${ic('search', 44)}</div><b class="s18">Aucun logement</b><p class="muted s14" style="margin-top:6px">Élargis tes filtres ou choisis une autre destination.</p><button class="btn btn-l" style="margin-top:16px" data-act="reset">Réinitialiser les filtres</button></div>`}</div><div style="height:30px"></div>`}`;
-    $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y; promoCarousel();
+    $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y; promoCarousel(); requestAnimationFrame(() => I3D.blob($('#averts', el)));
     el.onscroll = () => { $('#exhead').classList.toggle('stuck', el.scrollTop > 10); const fab = $('#fab'); fab.classList.toggle('hide', U.tab !== 'explore' || (el.scrollTop > (el._ly || 0) && el.scrollTop > 240)); el._ly = el.scrollTop; $('.tip')?.remove(); };
   }
   let promoTimer = null;
@@ -783,7 +783,7 @@
       const fav = e.target.closest('[data-fav]');
       if (fav) { e.stopPropagation(); const id = +fav.dataset.fav, on = St.toggleFav(id); $$(`[data-fav="${id}"]`, screen).forEach(h => h.classList.toggle('on', on)); if (on) { burst(fav); toast('Ajouté aux favoris', 'heart', screen); } else toast('Retiré des favoris', 'heart', screen, { label: 'Annuler', fn: () => { St.toggleFav(id); renderFavs(); $$(`[data-fav="${id}"]`, screen).forEach(h => h.classList.add('on')); } }); renderFavs(); return; }
       const tb = e.target.closest('[data-tab]'); if (tb) return tab(tb.dataset.tab);
-      const vt = e.target.closest('#averts [data-vert]'); if (vt) { const v = vt.dataset.vert; if (v === U.vert) return; U.vert = v; U.cat = 'all'; if (navigator.vibrate) navigator.vibrate(8); vt.querySelector('.i3d')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-10deg)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3,1.6,.5,1)' }); $$('#averts .vt').forEach(b => b.classList.toggle('on', b === vt)); const run = () => { renderExplore(); updatePins(); $('#t-explore').scrollTo({ top: 0 }); }; setTimeout(() => document.startViewTransition ? document.startViewTransition(run) : run(), 160); return; }
+      const vt = e.target.closest('#averts [data-vert]'); if (vt) { const v = vt.dataset.vert; if (v === U.vert) return; U.vert = v; U.cat = 'all'; if (navigator.vibrate) navigator.vibrate([8, 30, 12]); I3D.press(vt, v); $$('#averts .vt').forEach(b => b.classList.toggle('on', b === vt)); I3D.blob($('#averts')); const run = () => { renderExplore(); updatePins(); $('#t-explore').scrollTo({ top: 0 }); }; setTimeout(() => document.startViewTransition ? document.startViewTransition(run) : run(), 160); return; }
       const cat = e.target.closest('[data-cat]'); if (cat) { U.cat = cat.dataset.cat; $$('.cat', screen).forEach(c => c.classList.toggle('on', c === cat)); moveUline(); setTimeout(refreshList, 220); return; }
       const dest = e.target.closest('[data-city]'); if (dest) { U.city = dest.dataset.city; afterSearch(); return; }
       const ex = e.target.closest('[data-exp]'); if (ex) { if (curSheet) closeSheet(); return openExp(+ex.dataset.exp); }
@@ -847,7 +847,7 @@
   function popLink(link) { const [k, v] = String(link).split(':'); if (k === 'cat') { tab('explore'); U.cat = v; refreshList(); } if (k === 'room') openListing(+v); }
   window.DarnaApp = {
     mount(el) {
-      screen = el; shell();
+      screen = el; shell(); setTimeout(() => document.documentElement.classList.add('i3seen'), 2600);
       const after = () => { if (UI.maintenance('app', screen)) return; if (!S().prefs.onboarded && (S().settings.brand || {}).intro !== false) onboarding(); else setTimeout(showTip, 600); setTimeout(() => UI.popup('app', screen, popLink), 900); };
       if ((S().settings.brand || {}).intro === false) after(); else splash(after);
     },

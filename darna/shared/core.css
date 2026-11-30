@@ -383,3 +383,39 @@ body>.toast{position:fixed;bottom:84px}
 .vt.on::after{transform:scaleX(1)}
 .vt .new{position:absolute;top:0;right:0;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:999px;background:var(--blue);color:#fff;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){.i3d *{animation:none!important}}
+/* ===== v11: living icons (idle motion, scene on hover, press burst, sliding highlight) ===== */
+.verts .vt,.averts .vt{z-index:1}
+.vblob{position:absolute;left:0;top:0;z-index:0;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--orange) 12%,var(--card)),color-mix(in srgb,var(--blue2) 10%,var(--card)));box-shadow:0 8px 22px -10px rgba(16,33,43,.35),inset 0 0 0 1px var(--line);transition:transform .6s cubic-bezier(.3,1.35,.5,1),width .5s cubic-bezier(.3,1.35,.5,1),opacity .3s;pointer-events:none}
+html:not(.i3seen) .vt .i3d{animation:i3drop .8s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n,0) * 90ms + .2s)}
+@keyframes i3drop{from{opacity:0;transform:translateY(-22px) scale(.5) rotate(-15deg)}}
+.vt .i3d .i3-b{animation:i3idle 3.6s ease-in-out infinite;animation-delay:calc(var(--n,0) * .7s)}
+@keyframes i3idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+.vt:hover .i3d .i3-b,.vt.on .i3d .i3-b{animation:none}
+.i3-orbit{transform-box:view-box;transform-origin:32px 27px;opacity:0;transition:opacity .4s}
+.vt:hover .i3-orbit,.vt.on .i3-orbit{opacity:1}
+.i3-plane{transform-box:view-box;transform-origin:32px 27px}
+.vt:hover .i3-plane,.vt.on .i3-plane{animation:i3orbit 3s linear infinite}
+@keyframes i3orbit{to{transform:rotate(-360deg)}}
+.i3-smoke circle{opacity:0;transform-box:fill-box;transform-origin:center}
+.vt:hover .i3-smoke circle,.vt.on .i3-smoke circle{animation:i3smoke 2.2s ease-out infinite}
+.i3-smoke circle:nth-child(2){animation-delay:.5s!important}.i3-smoke circle:nth-child(3){animation-delay:1s!important}
+@keyframes i3smoke{0%{opacity:0;transform:translateY(8px) scale(.4)}30%{opacity:.95}100%{opacity:0;transform:translate(4px,-6px) scale(1.3)}}
+.vt:hover .i3-lamp,.vt.on .i3-lamp{animation:i3lamp 1.6s ease-in-out infinite alternate}@keyframes i3lamp{to{fill:#ffe08a}}
+.i3-stars path{opacity:0;transform-box:fill-box;transform-origin:center}
+.vt:hover .i3-stars path,.vt.on .i3-stars path{animation:i3star 1.8s cubic-bezier(.3,1.6,.5,1) infinite}
+@keyframes i3star{0%{opacity:0;transform:scale(0) rotate(-90deg)}25%,70%{opacity:1;transform:scale(1.15) rotate(0)}100%{opacity:0;transform:scale(.6)}}
+.i3-clouds path{opacity:.0;transition:opacity .4s}
+.vt:hover .i3-clouds path,.vt.on .i3-clouds path{opacity:.95;animation:i3cloud 3s linear infinite}
+.i3-clouds path:nth-child(2){animation-delay:-1.4s!important;animation-duration:3.8s!important}
+@keyframes i3cloud{from{transform:translateX(14px)}to{transform:translateX(-14px)}}
+.vt:hover .i3-float,.vt.on .i3-float{animation:i3rise 3s ease-in-out infinite!important}
+@keyframes i3rise{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.i3-waves path{opacity:0;transform-box:fill-box;transform-origin:center}
+.vt:hover .i3-waves path,.vt.on .i3-waves path{animation:i3wave 1.3s ease-out infinite}
+.i3-waves path:nth-child(2),.i3-waves path:nth-child(4){animation-delay:.2s!important}
+@keyframes i3wave{0%{opacity:0;transform:scale(.6)}30%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
+.vt.on .i3-ding{animation:i3ding 1.6s var(--spring) infinite!important}
+.i3p{position:fixed;z-index:3000;border-radius:50%;pointer-events:none;margin:-3px 0 0 -3px;animation:i3p .85s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes i3p{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.vt span{transition:transform .4s var(--spring)}.vt:hover span{transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){.vblob{transition:none}.vt .i3d{animation:none}}

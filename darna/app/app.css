@@ -242,7 +242,7 @@ body{overflow:hidden;background:#EFE8DA}
 @media (max-width:520px){.stage .amb{display:none}}
 
 /* v10: sections with illustrated icons */
-.averts{display:flex;justify-content:space-between;gap:2px;padding:10px 10px 0;overflow-x:auto;scrollbar-width:none}
+.averts{position:relative;display:flex;justify-content:space-between;gap:2px;padding:10px 10px 0;overflow-x:auto;scrollbar-width:none}
 .averts .vt{flex-direction:column;gap:2px;padding:4px 6px 10px;font-size:11.5px;flex:1 0 auto}
 .averts .vt::after{left:16px;right:16px}
 .averts .vt .i3d{width:38px;height:38px}

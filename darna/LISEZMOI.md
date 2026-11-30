@@ -87,6 +87,14 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - `sitemap.xml` et `robots.txt` sont générés (l’admin et l’API sont exclus). L’adresse du site se règle avec `DARNA_SITE=https://ton-domaine.tn npm run build:seo`.
 - Pour viser la première place sur Google, il faudra en plus : un vrai nom de domaine, déclarer le sitemap dans Google Search Console, une fiche Google Business, des avis réels, des liens depuis des sites tunisiens, et des versions en arabe et en anglais des pages.
 
+## Recherche, accueil et outils (v11)
+
+- **Icônes vivantes** : chaque icône bouge doucement au repos, joue une petite scène au survol (avion autour du globe, fumée de la cheminée, étoiles de l’hôtel, nuages autour de la montgolfière, ondes de la cloche) et éclate en particules avec un petit son au clic. Un fond arrondi glisse sous l’onglet choisi.
+- **Barre de recherche** façon Airbnb : la partie active se met en relief ; destination avec recherches récentes et suggestions (photos, nombre de logements), **calendrier deux mois** (survol de la période, dates passées bloquées), **dates flexibles** (± 1, 2, 3 ou 7 jours, vraiment pris en compte dans les résultats), **voyageurs** (adultes, enfants, bébés, animaux : seuls les logements « Animaux acceptés » restent).
+- **Nouvel accueil du site** à la place des photos penchées : titre animé dont la destination change toute seule et allume la tuile correspondante d’une mosaïque (bento) de destinations, avec effet 3D au survol, note moyenne et accès à Darna AI.
+- **Comparateur** : bouton « Comparer » sur chaque logement, jusqu’à 3, tableau côte à côte (prix, total du séjour, note, capacité, équipements), le meilleur de chaque ligne en vert.
+- **Admin › Réservations › Planning 30 jours** : tous les logements en ligne sur 30 jours, réservations confirmées, en attente et jours bloqués, taux d’occupation ; un clic ouvre la réservation.
+
 ## Univers : Tout voir, Logements, Hôtels, Expériences, Services
 
 - En haut du site et de l’app, une barre avec des **icônes illustrées animées** (globe, maison, hôtel, montgolfière, cloche de service) permet de passer d’un univers à l’autre avec une transition animée.

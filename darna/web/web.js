@@ -3,20 +3,23 @@
   const { ic, logo, $, $$, fmt, countUp, reveal, burst, petals, toast, live, carousel, TnMap, esc, dshort } = FX;
   const St = Store, S = () => St.s;
   let root, mapApi, banClosed = false;
-  const Q = { vert: 'all', city: '', cat: 'all', start: St.day(14), end: St.day(19), g: 2, sort: 'reco', total: false, f: new Set(), promo: '' };
+  const Q = { flex: 0, ga: 2, gc: 0, gb: 0, gp: 0, cmp: [], vert: 'all', city: '', cat: 'all', start: St.day(14), end: St.day(19), g: 2, sort: 'reco', total: false, f: new Set(), promo: '' };
   const money = (v) => S().prefs.cur === 'EUR' ? `${fmt(v / 3.35)} €` : `${fmt(v)} DT`;
   const stars = (r, n) => r ? `<span class="row g4 s14">${ic('star', 13)}${String(r.toFixed(2)).replace('.', ',')}${n ? ` <span class="muted">(${n})</span>` : ''}</span>` : `<span class="s13 b" style="color:var(--blue)">Nouveau</span>`;
   const isFav = (id) => S().favs.includes(id);
-  const list = () => { let L = St.listings().filter(l => (Q.vert === 'hotels' ? St.isHotel(l) : Q.vert === 'stays' ? !St.isHotel(l) : true) && (Q.cat === 'all' || l.cat.includes(Q.cat)) && (!Q.city || l.city === Q.city || (Q.city === 'Tunis' && St.GOV[l.city] === 'Tunis')) && l.g >= Q.g && [...Q.f].every(k => k === 'instant' ? l.instant : k === 'super' ? l.hostObj.superhost : l.am.includes(k)) && St.isFree(l.id, Q.start, Q.end) && (l.minNights || 1) <= St.nights(Q.start, Q.end) && (!Q.bbox || (l.xy[0] >= Q.bbox[0] && l.xy[0] <= Q.bbox[0] + Q.bbox[2] && l.xy[1] >= Q.bbox[1] && l.xy[1] <= Q.bbox[1] + Q.bbox[3]))); if (Q.sort === 'asc') L.sort((a, b) => a.p - b.p); if (Q.sort === 'desc') L.sort((a, b) => b.p - a.p); if (Q.sort === 'rate') L.sort((a, b) => b.r - a.r); return L; };
+  /* flexible dates: a listing counts if it is free on the chosen dates shifted by up to ±Q.flex days */
+  const shift = (iso, d) => { const x = new Date(iso); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+  const freeFlex = (l) => { const n = St.nights(Q.start, Q.end); if ((l.minNights || 1) > n) return false; for (let k = 0; k <= Q.flex * 2; k++) { const d = k % 2 ? (k + 1) / 2 : -k / 2; const s0 = shift(Q.start, d); if (s0 < St.day(0)) continue; if (St.isFree(l.id, s0, shift(Q.end, d))) return true; } return false; };
+  const list = () => { let L = St.listings().filter(l => (Q.vert === 'hotels' ? St.isHotel(l) : Q.vert === 'stays' ? !St.isHotel(l) : true) && (Q.cat === 'all' || l.cat.includes(Q.cat)) && (!Q.city || l.city === Q.city || (Q.city === 'Tunis' && St.GOV[l.city] === 'Tunis')) && l.g >= Q.g && [...Q.f].every(k => k === 'instant' ? l.instant : k === 'super' ? l.hostObj.superhost : l.am.includes(k)) && freeFlex(l) && (!Q.gp || l.am.includes('animaux')) && (!Q.bbox || (l.xy[0] >= Q.bbox[0] && l.xy[0] <= Q.bbox[0] + Q.bbox[2] && l.xy[1] >= Q.bbox[1] && l.xy[1] <= Q.bbox[1] + Q.bbox[3]))); if (Q.sort === 'asc') L.sort((a, b) => a.p - b.p); if (Q.sort === 'desc') L.sort((a, b) => b.p - a.p); if (Q.sort === 'rate') L.sort((a, b) => b.r - a.r); return L; };
   const price = (l) => Q.total ? `<b>${money(St.quote(l, Q.start, Q.end, Q.g).total)}</b> <span class="muted">au total</span>` : `<b>${money(l.p)}</b> <span class="muted">nuit</span>`;
-  const card = (l, i) => `<article class="lc rv" data-open="${l.id}" data-hover="${l.id}" style="--d:${(i % 8) * 60}ms"><div class="car"><span class="badge">${l.instant ? ic('zap', 12) : ''}${esc(l.badge)}</span><button class="heart ${isFav(l.id) ? 'on' : ''}" data-fav="${l.id}" aria-label="Favori">${ic('heart', 24)}</button><div class="car-track">${l.photos.map(p => `<img src="${p}" alt="${esc(l.short)}" loading="lazy" draggable="false">`).join('')}</div><div class="car-dots">${l.photos.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div><button class="car-nav" data-dir="-1" aria-label="Photo précédente">${ic('back', 16)}</button><button class="car-nav" data-dir="1" aria-label="Photo suivante">${ic('chev', 16)}</button></div>
+  const card = (l, i) => `<article class="lc rv" data-open="${l.id}" data-hover="${l.id}" style="--d:${(i % 8) * 60}ms"><div class="car"><span class="badge">${l.instant ? ic('zap', 12) : ''}${esc(l.badge)}</span><button class="heart ${isFav(l.id) ? 'on' : ''}" data-fav="${l.id}" aria-label="Favori">${ic('heart', 24)}</button><button class="cmpb ${Q.cmp.includes(l.id) ? 'on' : ''}" data-cmp="${l.id}" aria-label="Comparer">${ic(Q.cmp.includes(l.id) ? 'check' : 'sliders', 14)}<span>${Q.cmp.includes(l.id) ? 'Ajouté' : 'Comparer'}</span></button><div class="car-track">${l.photos.map(p => `<img src="${p}" alt="${esc(l.short)}" loading="lazy" draggable="false">`).join('')}</div><div class="car-dots">${l.photos.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div><button class="car-nav" data-dir="-1" aria-label="Photo précédente">${ic('back', 16)}</button><button class="car-nav" data-dir="1" aria-label="Photo suivante">${ic('chev', 16)}</button></div>
     <div class="col g4" style="padding-top:10px"><div class="row sb"><b class="s15">${esc(l.city)}, Tunisie</b>${stars(l.r)}</div><span class="muted s14">${esc(l.short)} · ${esc(l.type)}</span><span class="s15">${price(l)}</span></div></article>`;
 
   function nav(cur) {
     const st = S().settings;
     return `${st.bannerOn && !banClosed ? `<div class="topban">${ic('gift', 16)} ${esc(st.banner)}<button data-act="ban" aria-label="Fermer">${ic('x', 16)}</button></div>` : ''}
     <header class="wnav wrapx ${cur === 'home' ? 'is-home' : ''}" id="wnav"><button class="minisearch" data-act="tosearch" aria-label="Rechercher"><span><b>${esc(Q.city) || 'Où ?'}</b><i></i>${dshort(Q.start)} – ${dshort(Q.end)}<i></i>${Q.g} voyageurs</span><span class="ms-go">${ic('search', 15)}</span></button><a href="#home" class="row g10" aria-label="Accueil Darna">${logo(40)}<span class="wm" style="font-size:28px">${esc(((S().settings.brand || {}).name || 'darna').toLowerCase())}<i>.</i></span></a>
-      <nav class="verts links" aria-label="Univers">${I3D.KEYS.map(k => `<button class="vt ${cur === 'home' && Q.vert === k ? 'on' : ''}" data-vert="${k}" aria-pressed="${cur === 'home' && Q.vert === k}">${I3D.svg(k, 40)}<span>${I3D.LABEL[k]}</span>${k === 'services' ? '<b class="new">Nouveau</b>' : ''}</button>`).join('')}</nav>
+      <nav class="verts links" aria-label="Univers">${I3D.KEYS.map((k, n) => `<button class="vt ${cur === 'home' && Q.vert === k ? 'on' : ''}" style="--n:${n}" data-vert="${k}" aria-pressed="${cur === 'home' && Q.vert === k}">${I3D.svg(k, 40)}<span>${I3D.LABEL[k]}</span>${k === 'services' ? '<b class="new">Nouveau</b>' : ''}</button>`).join('')}</nav>
       <div class="row g10 s14 b" style="position:relative"><a href="#host" class="hostlink">Devenir hôte</a><a href="#favs" class="icon-btn flat" aria-label="Favoris">${ic('heart', 18)}${S().favs.length ? `<b class="dotn" style="position:absolute;top:-4px;right:-4px">${S().favs.length}</b>` : ''}</a>
         <button class="row g10 rip" data-act="menu" style="border:1px solid var(--line);border-radius:30px;padding:5px 5px 5px 14px;background:var(--card)" aria-label="Menu du compte">${ic('menu', 18)}<span class="av" style="width:32px;height:32px;font-size:13px;background:linear-gradient(135deg,var(--blue2),var(--deep))">A</span></button>
         <div class="umenu" id="umenu"><div style="padding:10px 12px">${St.needsLogin() ? `<button class="btn btn-o btn-sm btn-w" data-act="login">Se connecter</button>` : `<b>${UI.nameWithBadge(S().me)}</b><p class="muted s12">${St.mode === "server" ? esc(St.me.email) : "Démo locale"}</p>`}</div><div class="hr"></div>
@@ -24,13 +27,122 @@
   }
   const foot = () => PAGES.footer('', ic);
   const cats = () => `<div class="wcats wrapx">${St.CATS.map(([k, i, n]) => `<button class="wcat ${Q.cat === k ? 'on' : ''}" data-cat="${k}">${ic(i, 26)}<span>${n}</span></button>`).join('')}</div>`;
-  const searchPill = () => { const xp = ['exps', 'services'].includes(Q.vert); return `<div class="spill-wrap wrapx"><form class="spill" id="wsearch" role="search">
-      <label class="sp-seg"><span>Destination</span><select id="wcity" aria-label="Destination"><option value="">Rechercher une destination</option>${Object.keys(St.CITIES).sort((a, b) => a.localeCompare(b)).map(c => `<option ${Q.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label><i class="sp-div"></i>
-      <label class="sp-seg"><span>${xp ? 'Date' : 'Arrivée'}</span><input id="win" type="date" value="${Q.start}" min="${St.day(0)}" aria-label="Arrivée"></label><i class="sp-div"></i>
-      ${xp ? '<input id="wout" type="hidden" value="' + Q.end + '">' : `<label class="sp-seg"><span>Départ</span><input id="wout" type="date" value="${Q.end}" min="${St.day(1)}" aria-label="Départ"></label><i class="sp-div"></i>`}
-      <label class="sp-seg"><span>${xp ? 'Participants' : 'Voyageurs'}</span><select id="wg" aria-label="Voyageurs">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<option value="${n}" ${Q.g === n ? 'selected' : ''}>${n} ${xp ? 'personne' : 'voyageur'}${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
-      <button class="sp-go" aria-label="Rechercher">${ic('search', 20)}<span>Rechercher</span></button></form></div>`; };
+  const SP = { open: null, pick: 'start', m: null, timer: null };
+  const gLabel = () => { const n = Q.ga + Q.gc; return n ? `${n} voyageur${n > 1 ? 's' : ''}${Q.gb ? `, ${Q.gb} bébé${Q.gb > 1 ? 's' : ''}` : ''}${Q.gp ? `, ${Q.gp} animal${Q.gp > 1 ? 'aux' : ''}` : ''}` : 'Ajouter des voyageurs'; };
+  const recent = () => { try { return JSON.parse(localStorage.getItem('darna.recent.search') || '[]'); } catch (e) { return []; } };
+  const searchPill = () => { const xp = ['exps', 'services'].includes(Q.vert); return `<div class="spill-wrap wrapx"><form class="spill" id="wsearch" role="search" autocomplete="off"><i class="sp-ind" aria-hidden="true"></i>
+      <label class="sp-seg" data-sp="dest"><span class="sp-l">Destination</span><input id="spq" value="${esc(Q.city)}" placeholder="Rechercher une destination" aria-label="Destination"></label><i class="sp-div"></i>
+      <button type="button" class="sp-seg" data-sp="start"><span class="sp-l">${xp ? 'Date' : 'Arrivée'}</span><span class="sp-v" id="spvs">${dshort(Q.start)}${Q.flex && !xp ? ` <em>±${Q.flex}</em>` : ''}</span></button><i class="sp-div"></i>
+      ${xp ? '' : `<button type="button" class="sp-seg" data-sp="end"><span class="sp-l">Départ</span><span class="sp-v" id="spve">${dshort(Q.end)}</span></button><i class="sp-div"></i>`}
+      <button type="button" class="sp-seg sp-last" data-sp="guests"><span class="sp-l">${xp ? 'Participants' : 'Voyageurs'}</span><span class="sp-v" id="spvg">${gLabel()}</span></button>
+      <button class="sp-go" aria-label="Rechercher">${ic('search', 20)}<span>Rechercher</span></button><div class="sp-panel" id="sppanel" role="dialog" aria-label="Recherche"></div></form></div>`; };
+  const MONTHS_L = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function monthHTML(y, m) {
+    const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = St.day(0), xp = ['exps', 'services'].includes(Q.vert);
+    let h = `<div class="spc-m"><b class="spc-t">${MONTHS_L[m]} ${y}</b><div class="spc-g">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<span class="spc-wd">${d}</span>`).join('')}${'<span></span>'.repeat(off)}`;
+    for (let d = 1; d <= days; d++) { const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const past = iso < today, st = iso === Q.start, en = !xp && iso === Q.end && !SP.endPending, inr = !xp && !SP.endPending && iso > Q.start && iso < Q.end;
+      h += `<button type="button" class="spc-d ${past ? 'past' : ''} ${st ? 'st' : ''} ${en ? 'en' : ''} ${inr ? 'in' : ''} ${iso === today ? 'td' : ''}" data-day="${iso}" ${past ? 'disabled' : ''}>${d}</button>`; }
+    return h + '</div></div>';
+  }
+  function spPanel(k) {
+    const xp = ['exps', 'services'].includes(Q.vert), G = PAGES.cities(St.CITIES, St.GOV), q = ($('#spq', root) || {}).value || '';
+    if (k === 'dest') {
+      const norm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); const w = norm(q.trim());
+      const hits = w ? G.filter(g => norm(g.city + ' ' + (g.gov || '')).includes(w)).slice(0, 7) : G.filter(g => g.featured && CIMG[g.city]).slice(0, 7);
+      const cnt = (c) => St.listings().filter(l => l.city === c).length, R0 = recent();
+      return `<div class="spp spp-dest">${!w && R0.length ? `<b class="spp-h">Recherches récentes</b>${R0.map((r, i) => `<button type="button" class="spd-it" data-rc="${i}"><span class="spd-ic">${ic('clock', 20)}</span><span class="col"><b>${esc(r.city || 'Toute la Tunisie')}</b><span>${dshort(r.start)} – ${dshort(r.end)} · ${r.g} voyageur${r.g > 1 ? 's' : ''}</span></span></button>`).join('')}` : ''}
+        <b class="spp-h">${w ? 'Destinations' : 'Suggestions de destinations'}</b>${w ? '' : `<button type="button" class="spd-it" data-city=""><span class="spd-ic big">${I3D.svg('all', 40)}</span><span class="col"><b>Toute la Tunisie</b><span>24 gouvernorats, de Tabarka à Tataouine</span></span></button>`}
+        ${hits.map((g, i) => `<button type="button" class="spd-it" data-city="${esc(g.city)}" style="--d:${i * 35}ms"><span class="spd-ic img">${CIMG[g.city] ? `<img src="img/${CIMG[g.city]}.jpg" alt="">` : ic('pin', 20)}</span><span class="col"><b>${esc(g.city)}</b><span>${cnt(g.city) ? cnt(g.city) + ' logement' + (cnt(g.city) > 1 ? 's' : '') + ' · ' : ''}${esc(g.k)}</span></span></button>`).join('') || '<p class="muted s14" style="padding:10px 12px">Aucune ville trouvée.</p>'}</div>`;
+    }
+    if (k === 'start' || k === 'end') {
+      const m0 = SP.m || new Date(Q.start), y = m0.getFullYear(), m = m0.getMonth();
+      return `<div class="spp spp-dates"><div class="spc-nav"><button type="button" class="icon-btn flat" data-cm="-1" aria-label="Mois précédent">${ic('back', 18)}</button><span class="muted s13">${xp ? 'Choisis une date' : SP.endPending ? 'Choisis la date de départ' : 'Choisis tes dates'}</span><button type="button" class="icon-btn flat" data-cm="1" aria-label="Mois suivant">${ic('chev', 18)}</button></div>
+        <div class="spc-months">${monthHTML(y, m)}${monthHTML(m === 11 ? y + 1 : y, (m + 1) % 12)}</div>
+        ${xp ? '' : `<div class="spc-flex">${[[0, 'Dates exactes'], [1, '± 1 jour'], [2, '± 2 jours'], [3, '± 3 jours'], [7, '± 7 jours']].map(([f, n]) => `<button type="button" class="chip ${Q.flex === f ? 'on' : ''}" data-flex="${f}">${n}</button>`).join('')}<span class="muted s12">${St.nights(Q.start, Q.end)} nuit${St.nights(Q.start, Q.end) > 1 ? 's' : ''}</span></div>`}</div>`;
+    }
+    const row = (key, n, d, max, min = 0) => `<div class="spg-r"><div class="col"><b>${n}</b><span class="muted s13">${d}</span></div><div class="step"><button type="button" data-gk="${key}" data-gd="-1" ${Q[key] <= min ? 'disabled' : ''} aria-label="Moins">${ic('minus', 16)}</button><b class="tnum" data-gv="${key}">${Q[key]}</b><button type="button" data-gk="${key}" data-gd="1" ${Q[key] >= max ? 'disabled' : ''} aria-label="Plus">${ic('plus', 16)}</button></div></div>`;
+    return `<div class="spp spp-guests">${row('ga', xp ? 'Adultes' : 'Adultes', '13 ans et plus', 16, 1)}${row('gc', 'Enfants', 'De 2 à 12 ans', 10)}${row('gb', 'Bébés', 'Moins de 2 ans', 5)}${xp ? '' : row('gp', 'Animaux de compagnie', 'Logements qui les acceptent', 3)}<p class="muted s12" style="margin:10px 4px 0">${ic('info', 13)} Les animaux d’assistance sont acceptés partout. <a href="info/accessibilite.html">En savoir plus</a></p></div>`;
+  }
+  function spRefresh() { const xp = ['exps', 'services'].includes(Q.vert); const vs = $('#spvs', root), ve = $('#spve', root), vg = $('#spvg', root); if (vs) vs.innerHTML = `${dshort(Q.start)}${Q.flex && !xp ? ` <em>±${Q.flex}</em>` : ''}`; if (ve) ve.textContent = SP.endPending ? 'Ajouter' : dshort(Q.end); if (vg) vg.textContent = gLabel(); }
+  function spOpen(k) {
+    const f = $('#wsearch', root), p = $('#sppanel', root); if (!f) return; SP.open = k; f.classList.toggle('act', !!k);
+    $$('.sp-seg', f).forEach(x => x.classList.toggle('on', x.dataset.sp === k)); const seg = k && $(`.sp-seg[data-sp="${k}"]`, f), ind = $('.sp-ind', f);
+    if (seg) { ind.style.width = seg.offsetWidth + 'px'; ind.style.transform = `translateX(${seg.offsetLeft}px)`; ind.style.opacity = 1; } else ind.style.opacity = 0;
+    if (!k) { p.classList.remove('on'); return; }
+    if (k === 'start' || k === 'end') SP.pick = k;
+    p.innerHTML = spPanel(k); p.className = 'sp-panel on sp-' + (k === 'end' ? 'start' : k); p.animate([{ opacity: 0, transform: 'translateY(-8px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  }
+  function spSubmit() {
+    Q.city = St.CITIES[($('#spq', root) || {}).value] ? $('#spq', root).value : Q.city; Q.g = Q.ga + Q.gc; SP.endPending = false; spOpen(null);
+    try { const R0 = recent().filter(r => r.city !== Q.city); R0.unshift({ city: Q.city, start: Q.start, end: Q.end, g: Q.g }); localStorage.setItem('darna.recent.search', JSON.stringify(R0.slice(0, 4))); } catch (e) { }
+    if (Q.vert === 'all') location.hash = 'search'; else go();
+  }
+  function spBind() {
+    const f = $('#wsearch', root); if (!f) return; const p = $('#sppanel', root), q = $('#spq', root);
+    f.onsubmit = (e) => { e.preventDefault(); spSubmit(); };
+    q.onfocus = () => spOpen('dest'); q.oninput = () => { if (SP.open !== 'dest') spOpen('dest'); else p.innerHTML = spPanel('dest'); if (!q.value) Q.city = ''; };
+    q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = $('.spd-it[data-city]', p); if (first && q.value) first.click(); else spSubmit(); } };
+    f.addEventListener('click', (e) => {
+      const seg = e.target.closest('.sp-seg'); if (seg && seg.dataset.sp !== 'dest') { spOpen(SP.open === seg.dataset.sp ? null : seg.dataset.sp); return; }
+      const it = e.target.closest('[data-city]'); if (it && p.contains(it)) { Q.city = it.dataset.city; q.value = Q.city; it.animate([{ transform: 'scale(.97)' }, { transform: 'none' }], { duration: 250 }); setTimeout(() => spOpen('start'), 140); return; }
+      const rc = e.target.closest('[data-rc]'); if (rc) { const r = recent()[+rc.dataset.rc]; Object.assign(Q, { city: r.city, start: r.start, end: r.end, ga: Math.max(1, r.g), gc: 0 }); q.value = r.city; spSubmit(); return; }
+      const cm = e.target.closest('[data-cm]'); if (cm) { const m0 = SP.m || new Date(Q.start); SP.m = new Date(m0.getFullYear(), m0.getMonth() + +cm.dataset.cm, 1); if (SP.m < new Date(new Date().getFullYear(), new Date().getMonth(), 1)) SP.m = new Date(new Date().getFullYear(), new Date().getMonth(), 1); p.innerHTML = spPanel(SP.open); return; }
+      const d = e.target.closest('[data-day]'); if (d) { const iso = d.dataset.day, xp = ['exps', 'services'].includes(Q.vert);
+        if (xp) { Q.start = iso; Q.end = shift(iso, 1); spRefresh(); spOpen('guests'); return; }
+        if (SP.pick === 'start' || iso <= Q.start || !SP.endPending && SP.pick !== 'end') { Q.start = iso; if (Q.end <= iso) Q.end = shift(iso, 1); SP.endPending = true; SP.pick = 'end'; spRefresh(); p.innerHTML = spPanel('end'); $$('.sp-seg', f).forEach(x => x.classList.toggle('on', x.dataset.sp === 'end')); const seg = $('.sp-seg[data-sp="end"]', f), ind = $('.sp-ind', f); if (seg) { ind.style.width = seg.offsetWidth + 'px'; ind.style.transform = `translateX(${seg.offsetLeft}px)`; } return; }
+        Q.end = iso; SP.endPending = false; spRefresh(); p.innerHTML = spPanel('end'); setTimeout(() => spOpen('guests'), 260); return; }
+      const fx = e.target.closest('[data-flex]'); if (fx) { Q.flex = +fx.dataset.flex; spRefresh(); p.innerHTML = spPanel(SP.open); return; }
+      const gk = e.target.closest('[data-gk]'); if (gk) { const k = gk.dataset.gk, lim = { ga: [1, 16], gc: [0, 10], gb: [0, 5], gp: [0, 3] }[k]; Q[k] = Math.max(lim[0], Math.min(lim[1], Q[k] + +gk.dataset.gd)); Q.g = Q.ga + Q.gc; spRefresh(); p.innerHTML = spPanel('guests'); const v = $(`[data-gv="${k}"]`, p); if (v) v.animate([{ transform: 'scale(1.5)', color: 'var(--orange)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.3,1.6,.5,1)' }); return; }
+    });
+    p.addEventListener('mouseover', (e) => { const d = e.target.closest('[data-day]'); if (!SP.endPending || !d) return; $$('.spc-d', p).forEach(x => x.classList.toggle('hov', x.dataset.day > Q.start && x.dataset.day <= d.dataset.day)); });
+  }
   const expCard = (e, i) => `<article class="xcard rv" style="--d:${(i % 8) * 60}ms"><div class="xc-ph"><img src="${e.photo}" alt="${esc(e.t)}" loading="lazy"><span class="badge">${esc(e.cat)}</span>${e.kind === 'service' ? `<span class="xc-k">${I3D.svg('services', 26)}</span>` : ''}</div><div class="col g4" style="padding-top:10px"><div class="row sb g8"><b class="s15">${esc(e.t)}</b>${stars(e.r)}</div><span class="muted s14">${esc(e.city)} · ${e.dur}</span><div class="row sb"><span class="s15"><b>${money(e.p)}</b> <span class="muted">/ ${esc(e.unit || 'pers.')}</span></span><button class="btn btn-l btn-sm" data-xbook="${e.id}">Réserver</button></div></div></article>`;
+  /* hero: rotating destination in the headline, the matching tile of the bento lights up */
+  const BCITY = ['Sidi Bou Saïd', 'Djerba', 'Tozeur', 'Hammamet'];
+  function bento(k, hero) {
+    const L = St.listings(), from = (c) => { const x = L.filter(l => l.city === c || St.GOV[l.city] === St.GOV[c]); return x.length ? Math.min(...x.map(l => l.p)) : 0; };
+    const n = L.reduce((a, l) => a + (l.n || 0), 0), avg = L.filter(l => l.r).reduce((a, l, _, A) => a + l.r / A.length, 0);
+    const last = (S().activity || []).find(a => a.k === 'book') || S().activity[0];
+    const tile = (c, i) => { const g = PAGES.cityGuide(c, St.GOV[c]); return `<a class="bt bt${i} ${i ? '' : 'lit'}" data-bc="${esc(c)}" href="location-vacances/${g.slug}.html" style="--d:${i * 90}ms"><img src="${i === 0 && hero.image ? St.fileUrl(hero.image) : 'img/' + CIMG[c] + '.jpg'}" alt="Location de vacances à ${esc(c)}"><span class="bt-sh"></span><span class="bt-in"><b>${esc(c)}</b><span>${from(c) ? 'Dès ' + money(from(c)) + ' · ' : ''}${esc(g.k)}</span></span><span class="bt-go">${ic('chev', 18)}</span></a>`; };
+    return `<section class="bhero wrapx"><div class="bh-copy">
+        <span class="bh-live"><i class="live-dot" style="margin:0"></i> ${esc(last ? last.t : 'Réservations en direct')}</span>
+        <h1 class="bh-t">Ta prochaine escapade<br>à <span class="bh-rot" id="bhrot">${BCITY.map((c, i) => `<b class="${i ? '' : 'on'}">${esc(c)}</b>`).join('')}</span></h1>
+        <p class="bh-p">${esc(hero.subtitle || 'Dars, villas, hôtels de charme et services vérifiés, de Tabarka à Tataouine. Paie en dinars par carte, D17 ou Flouci.')}</p>
+        <div class="row g10 wrap"><a class="btn btn-o" href="#search">${ic('map', 16)} Explorer la carte</a><button class="btn btn-l" data-vert="services">${I3D.svg('services', 22)} Services</button></div>
+        <div class="bh-stats">${[[k.active, 'logements'], [24, 'gouvernorats'], [4.9, 'note moyenne', 1]].map(([v, l, d]) => `<div><b data-count="${v}" data-dec="${d ? 1 : 0}">0</b><span>${l}</span></div>`).join('')}</div></div>
+      <div class="bento" id="bento">${BCITY.map(tile).join('')}
+        <div class="bt bt-rate" style="--d:400ms"><span class="bt-stars">${'★'.repeat(5)}</span><b>${avg.toFixed(2).replace('.', ',')}</b><span>${fmt(n)} avis vérifiés</span></div>
+        <div class="bt bt-ai" style="--d:480ms" data-href="app.html">${I3D.svg('exps', 54)}<b>Darna AI</b><span>Dis ton envie, on organise ton voyage</span></div></div></section>`;
+  }
+  function bentoRun() {
+    clearInterval(SP.timer); const rot = $('#bhrot', root), b = $('#bento', root); if (!rot || !b) return; let i = 0;
+    const words = $$('b', rot);
+    rot.style.width = words[0].offsetWidth + 'px';
+    SP.timer = setInterval(() => { if (!rot.isConnected) return clearInterval(SP.timer); if (document.hidden) return; const cur = words[i]; i = (i + 1) % words.length; const nx = words[i];
+      cur.classList.remove('on'); cur.classList.add('out'); setTimeout(() => cur.classList.remove('out'), 600); nx.classList.add('on'); rot.style.width = nx.offsetWidth + 'px';
+      $$('.bt[data-bc]', b).forEach(t => t.classList.toggle('lit', t.dataset.bc === nx.textContent)); }, 2600);
+    $$('.bt', b).forEach(t => { t.onpointermove = (e) => { if (e.pointerType !== 'mouse') return; const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; t.style.transform = `perspective(900px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateZ(0)`; t.style.setProperty('--gx', (x + .5) * 100 + '%'); t.style.setProperty('--gy', (y + .5) * 100 + '%'); }; t.onpointerleave = () => { t.style.transform = ''; }; });
+    const ai = $('.bt-ai', b); if (ai) ai.onclick = () => { location.href = 'app.html'; };
+  }
+  /* compare up to 3 listings side by side */
+  function cmpTray() {
+    let t = document.getElementById('cmptray'); if (!Q.cmp.length) { if (t) t.classList.remove('on'); return; }
+    if (!t) { t = document.createElement('div'); t.id = 'cmptray'; t.className = 'cmptray'; } if (t.parentNode !== root) root.appendChild(t);
+    const L = Q.cmp.map(id => St.listing(id)).filter(Boolean);
+    t.innerHTML = `<div class="ct-th">${L.map(l => `<span class="ct-i"><img src="${l.photos[0]}" alt=""><button data-cmpx="${l.id}" aria-label="Retirer">${ic('x', 12)}</button></span>`).join('')}${'<span class="ct-i empty"></span>'.repeat(3 - L.length)}</div><b class="s14">${L.length} / 3 à comparer</b><button class="btn btn-b btn-sm" data-act="cmpopen" ${L.length < 2 ? 'disabled' : ''}>${ic('sliders', 15)} Comparer</button><button class="icon-btn flat" data-act="cmpclear" aria-label="Vider">${ic('x', 16)}</button>`;
+    requestAnimationFrame(() => t.classList.add('on'));
+  }
+  function cmpModal() {
+    const L = Q.cmp.map(id => St.decorate(St.listing(id))).filter(Boolean), A = [...new Set(L.flatMap(l => l.am))];
+    const best = (f, lo) => { const v = L.map(f); const b = lo ? Math.min(...v) : Math.max(...v); return (x) => f(x) === b ? 'best' : ''; };
+    const tot = (l) => St.quote(l, Q.start, Q.end, Q.g).total, bt = best(tot, 1), br = best(l => l.r || 0), bp = best(l => l.p, 1), bg = best(l => l.g);
+    const m = modal(`<div class="row sb"><b class="s20">Comparer ${L.length} logements</b><button class="icon-btn flat" data-close aria-label="Fermer">${ic('x', 18)}</button></div><p class="muted s13" style="margin:4px 0 14px">${dshort(Q.start)} – ${dshort(Q.end)} · ${Q.g} voyageur${Q.g > 1 ? 's' : ''} · en vert, le meilleur de chaque ligne</p>
+      <div class="cmpt" style="--n:${L.length}"><div class="cr cr-h"><span></span>${L.map(l => `<div class="cc"><img src="${l.photos[0]}" alt=""><b class="s14">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${esc(l.type)}</span></div>`).join('')}</div>
+        ${[['Prix / nuit', l => money(l.p), bp], ['Total du séjour', l => money(tot(l)), bt], ['Note', l => l.r ? String(l.r).replace('.', ',') + ' ★ (' + l.n + ')' : 'Nouveau', br], ['Voyageurs', l => l.g, bg], ['Chambres · sdb', l => l.bd + ' · ' + l.bt, () => ''], ['Réservation', l => l.instant ? 'Instantanée' : 'Sur demande', l => l.instant ? 'best' : ''], ['Hôte', l => l.hostObj.short + (UI.isVerified('h-' + l.host) ? ' ✓' : ''), () => '']].map(([n, f, cls]) => `<div class="cr"><span class="cn">${n}</span>${L.map(l => `<span class="cv ${cls(l)}">${f(l)}</span>`).join('')}</div>`).join('')}
+        ${A.map(a => `<div class="cr"><span class="cn">${St.AMEN[a] ? St.AMEN[a][1] : a}</span>${L.map(l => `<span class="cv">${l.am.includes(a) ? `<i class="yes">${ic('check', 15)}</i>` : '<i class="no">—</i>'}</span>`).join('')}</div>`).join('')}
+        <div class="cr"><span></span>${L.map(l => `<span class="cv"><a class="btn btn-o btn-sm" href="#room-${l.id}" data-close>Voir</a></span>`).join('')}</div></div>`);
+    m.querySelector('.mbox').style.maxWidth = '980px';
+  }
   function vertPage() {
     const V = Q.vert, xp = V === 'exps' || V === 'services', X = xp ? St.exps(V === 'services' ? 'service' : 'exp').filter(e => !Q.city || e.city === Q.city || St.GOV[e.city] === St.GOV[Q.city]) : [], L = xp ? [] : list();
     const T = { stays: ['Logements', 'Dars, villas, houchs et appartements vérifiés'], hotels: ['Hôtels', 'Hôtels de charme et maisons d’hôtes, petit-déjeuner tunisien compris'], exps: ['Expériences', 'Ateliers, désert, cuisine et patrimoine avec des guides tunisiens'], services: ['Services', 'Chef à domicile, transfert aéroport, photographe, hammam, voiture livrée'] }[V];
@@ -47,14 +159,7 @@
     if (Q.vert !== 'all') return `${nav('home')}${searchPill()}${vertPage()}`;
     const L = list(), k = St.kpis();
     const hero = (S().settings.cms || {}).hero || {};
-    return `${nav('home')}${searchPill()}<section class="whero"><div class="bg" style="background-image:url('${hero.image ? St.fileUrl(hero.image) : 'img/hero-door.jpg'}')"></div><div class="shade"></div>
-      <div class="hcol"><div class="hc hc1"><img src="img/sidi-house.jpg" alt="Maison à Sidi Bou Saïd"></div><div class="hc hc2"><img src="img/villa-pool.jpg" alt="Villa avec piscine"></div><div class="hc hc3"><img src="img/medina-patio.jpg" alt="Patio en médina"></div>
-        <div class="hpill hp1">${ic('star', 14)} 4,97 · Dar Yasmine</div><div class="hpill hp2"><span class="av" style="width:28px;height:28px;font-size:12px;background:var(--sahara)">S</span><span class="col"><b class="s13">Selma a accepté</b><span class="s12" style="color:#5E6B78">Réservation confirmée</span></span></div></div>
-      <div class="wrapx" style="position:relative"><div class="ct"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff;animation:fadeUp .8s var(--ease) .2s both">${ic('sparkle', 13)} Nouveau · réserve aussi depuis l’app Darna</span>
-        <h1 style="margin-top:18px">${hero.title ? esc(hero.title).split(' ').map((w, i, arr) => `<span class="w"><span style="animation-delay:${.25 + i * .1}s;${i === arr.length - 1 ? 'color:var(--sahara)' : ''}">${w}</span></span> `).join('') : `${['Ta', 'prochaine', 'escapade'].map((w, i) => `<span class="w"><span style="animation-delay:${.25 + i * .12}s">${w}</span></span> `).join('')}<br><span class="w"><span style="animation-delay:.65s;color:var(--sahara)">en Tunisie.</span></span>`}</h1>
-        <p class="s18" style="margin-top:18px;opacity:.92;line-height:1.5;max-width:520px;animation:fadeUp .8s var(--ease) .8s both">${esc(hero.subtitle || 'Dars, villas et houchs vérifiés, de Tabarka à Tataouine. Paie en dinars par carte, D17 ou Flouci.')}</p>
-        <div class="row g24" style="margin-top:24px;animation:fadeUp .8s var(--ease) 1s both">${[[k.active, 'logements en ligne'], [4.9, 'note moyenne', 1], [24, 'gouvernorats']].map(([v, l, d]) => `<div class="col"><b class="s28" data-count="${v}" data-dec="${d ? 1 : 0}">0</b><span class="s13" style="opacity:.8">${l}</span></div>`).join('')}</div></div>
-      </div></section>
+    return `${nav('home')}${searchPill()}${bento(k, hero)}
       ${cats()}
       <section class="wsec wrapx"><div class="row sb wrap g12" style="margin-bottom:20px"><h2 class="s28 xb rv" style="letter-spacing:-.025em">${Q.cat === 'all' ? 'Nos coups de cœur en Tunisie' : St.CATS.find(c => c[0] === Q.cat)[2] + ' · ' + L.length + ' logements'}</h2><div class="row g10"><span class="s14 b">Prix total</span><button class="sw ${Q.total ? 'on' : ''}" data-act="total" aria-label="Afficher le prix total"></button><a class="chip" href="#search">${ic('map', 15)} Voir sur la carte</a></div></div>
         <div class="wgrid">${L.map(card).join('')}</div></section>
@@ -180,7 +285,7 @@
     const md = document.querySelector('meta[name=description]'); if (md) md.content = lr ? `${lr.type} à ${lr.city}, ${lr.g} voyageurs, dès ${lr.p} DT la nuit. Réservation en ligne, paiement en dinars.` : (TT && TT[1]) || 'Dars, villas et houchs vérifiés dans les 24 gouvernorats de Tunisie. Paiement en dinars par carte, D17 ou Flouci. Annulation flexible.';
     const wk = $('#wkyc', root); if (wk) UI.kycForm(wk, { done: () => { route(); petals(document.body, 18); } });
     UI.maintenance('web', document.body);
-    $$('.car', root).forEach(carousel); reveal(root); countUp($('.whero', root) || document.createElement('i'));
+    $$('.car', root).forEach(carousel); reveal(root); countUp($('.bhero', root) || document.createElement('i'));
     if ((pg === 'home' || !pg) && $('#hmap', root)) { const m = TnMap($('#hmap', root), { uid: 'wh', fitW: 560, center: [390, 330], weather: true, heat: [{ c: 'Hammamet', r: 34 }, { c: 'Tunis', r: 30 }, { c: 'Sousse', r: 26 }, { c: 'Djerba', r: 30 }, { c: 'Tozeur', r: 18 }] }); m.setPins(St.listings().slice(0, 9).map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: money(l.p) })), 1); }
     if (pg === 'search') {
       const L = list(); mapApi = TnMap($('#smap', root), { uid: 'ws', fitW: 470, center: [370, 400], weather: true, onPin: pop, onMove: () => { const z = $('#zonebtn', root); if (z) z.style.display = ''; } }); mapApi.setPins(L.map(l => ({ id: l.id, x: l.xy[0], y: l.xy[1], label: Q.total ? money(St.quote(l, Q.start, Q.end, Q.g).total) : money(l.p) })));
@@ -197,7 +302,7 @@
     if (pg === 'host') { const upd = () => { const c = $('#hcity', root).value, n = +$('#hn', root).value; $('#hnv', root).textContent = n; const near = St.listings().filter(l => St.GOV[l.city] === St.GOV[c]); const avg = near.length ? near.reduce((a, l) => a + l.p, 0) / near.length : 220; const v = Math.round(avg * n * (1 - S().settings.hostFee / 100)); const el = $('#hest', root); el.dataset.count = v; el.dataset.suffix = ' DT'; countUp(el.parentNode); $('#hsub', root).textContent = `Prix moyen à ${c} : ${fmt(avg)} DT / nuit, après ${S().settings.hostFee} % de commission`; }; $('#hcity', root).onchange = upd; $('#hn', root).oninput = upd; upd(); }
     const nv = $('#wnav', root), tp = $('#totop'); window.onscroll = () => { const y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight; if (nv) { nv.classList.toggle('stuck', y > 10); nv.classList.toggle('mini', y > 560); } if (tp) { tp.classList.toggle('on', y > 900); tp.style.setProperty('--p', (h > 0 ? y / h * 100 : 0).toFixed(1)); } };
     $$('.lc', root).forEach(c => { c.onpointermove = (e) => { if (e.pointerType !== 'mouse') return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; const car = c.querySelector('.car'); if (car) car.style.transform = `perspective(900px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg)`; }; c.onpointerleave = () => { const car = c.querySelector('.car'); if (car) car.style.transform = ''; }; });
-    const f = $('#wsearch', root); if (f) f.onsubmit = (e) => { e.preventDefault(); Q.city = $('#wcity', root).value; Q.start = $('#win', root).value || Q.start; Q.end = $('#wout', root).value > Q.start ? $('#wout', root).value : Q.end; Q.g = +$('#wg', root).value; if (Q.vert === 'all' || Q.vert === 'stays' || Q.vert === 'hotels') { if (Q.vert === 'all') location.hash = 'search'; else go(); } else go(); };
+    spBind(); I3D.blob($('.wnav .verts', root)); cmpTray(); bentoRun();
   }
   function cal(lid) {
     const bk = St.booked(lid), today = new Date(St.day(0)); let h = '';
@@ -249,7 +354,10 @@
     root.addEventListener('click', (e) => {
       root.onclick2 && root.dataset.page.startsWith('checkout') && root.onclick2(e);
       const fv = e.target.closest('[data-fav]'); if (fv) { e.preventDefault(); e.stopPropagation(); const on = St.toggleFav(+fv.dataset.fav); if (on) burst(fv); $$(`[data-fav="${fv.dataset.fav}"]`, root).forEach(x => x.classList.toggle('on', on)); toast(on ? 'Ajouté aux favoris · aussi dans l’app' : 'Retiré des favoris', 'heart'); const nb = $('.wnav [aria-label=Favoris]', root); if (nb) nb.innerHTML = ic('heart', 18) + (S().favs.length ? `<b class="dotn" style="position:absolute;top:-4px;right:-4px">${S().favs.length}</b>` : ''); return; }
-      const vt = e.target.closest('[data-vert]'); if (vt) { const v = vt.dataset.vert; const doIt = () => { Q.vert = v; Q.cat = 'all'; if ((location.hash || '#home') !== '#home') location.hash = 'home'; else route(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; vt.querySelector('.i3d')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' }); return go(doIt); }
+      const vt = e.target.closest('[data-vert]'); if (vt) { const v = vt.dataset.vert; const doIt = () => { Q.vert = v; Q.cat = 'all'; if ((location.hash || '#home') !== '#home') location.hash = 'home'; else route(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; if (vt.classList.contains('vt')) { I3D.press(vt, v); const bar = vt.closest('.verts'); if (bar) { $$('.vt', bar).forEach(x => x.classList.toggle('on', x === vt)); I3D.blob(bar); } } return setTimeout(() => go(doIt), vt.classList.contains('vt') ? 280 : 0); }
+      const cb = e.target.closest('[data-cmp]'); if (cb) { e.preventDefault(); e.stopPropagation(); const id = +cb.dataset.cmp; if (Q.cmp.includes(id)) Q.cmp = Q.cmp.filter(x => x !== id); else if (Q.cmp.length >= 3) { toast('3 logements maximum à comparer', 'sliders'); return; } else Q.cmp.push(id); cb.classList.toggle('on', Q.cmp.includes(id)); cb.innerHTML = `${ic(Q.cmp.includes(id) ? 'check' : 'sliders', 14)}<span>${Q.cmp.includes(id) ? 'Ajouté' : 'Comparer'}</span>`; cmpTray(); return; }
+      const cx = e.target.closest('[data-cmpx]'); if (cx) { Q.cmp = Q.cmp.filter(x => x !== +cx.dataset.cmpx); cmpTray(); $$(`[data-cmp="${cx.dataset.cmpx}"]`, root).forEach(b => { b.classList.remove('on'); b.innerHTML = `${ic('sliders', 14)}<span>Comparer</span>`; }); return; }
+      if (e.target.isConnected && !e.target.closest('#wsearch') && SP.open) spOpen(null);
       const ct = e.target.closest('[data-cat]'); if (ct) { Q.cat = ct.dataset.cat; route(); return; }
       const op = e.target.closest('[data-open]'); if (op && !e.target.closest('.car[data-dragged]') && !e.target.closest('.car-nav')) { location.hash = 'room-' + op.dataset.open; return; }
       const fl = e.target.closest('[data-f]'); if (fl) { const k = fl.dataset.f; Q.f.has(k) ? Q.f.delete(k) : Q.f.add(k); route(); return; }
@@ -260,6 +368,8 @@
       const a = e.target.closest('[data-act]'); if (!a) { if (!e.target.closest('.umenu')) $('#umenu')?.classList.remove('on'); return; }
       const act = a.dataset.act;
       if (act === 'tosearch') { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => { const s = $('#wcity', root); if (s) s.focus(); }, 500); return; }
+      if (act === 'cmpopen') { cmpModal(); return; }
+      if (act === 'cmpclear') { Q.cmp = []; cmpTray(); $$('[data-cmp].on', root).forEach(b => { b.classList.remove('on'); b.innerHTML = `${ic('sliders', 14)}<span>Comparer</span>`; }); return; }
       if (act === 'totop') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       if (act === 'login') { $('#umenu', root)?.classList.remove('on'); return loginModal(() => route()); }
       if (act === 'logout') { St.logout().then(() => { toast('Déconnecté', 'logout'); location.hash = 'home'; route(); }); return; }
@@ -284,5 +394,7 @@
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !root) return; const h = e.target.closest && e.target.closest('.whero'); if (h) { const r = h.getBoundingClientRect(); h.style.setProperty('--mx', (e.clientX - r.left) + 'px'); h.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
     const m = e.target.closest && e.target.closest('.sp-go,.btn-o,.hostlink'); document.querySelectorAll('.magnet').forEach(x => { if (x !== m) { x.classList.remove('magnet'); x.style.translate = ''; } }); if (m) { const r = m.getBoundingClientRect(); m.classList.add('magnet'); m.style.translate = `${(e.clientX - r.left - r.width / 2) * .18}px ${(e.clientY - r.top - r.height / 2) * .25}px`; } }, { passive: true });
   addEventListener('scroll', () => { const b = root && root.querySelector('.whero .bg'); if (b && scrollY < 900) b.style.translate = `0 ${scrollY * .3}px`; }, { passive: true });
-  window.DarnaWeb = { mount(el) { root = el; const tt = document.createElement('button'); tt.id = 'totop'; tt.className = 'totop'; tt.dataset.act = 'totop'; tt.setAttribute('aria-label', 'Revenir en haut'); tt.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg>${ic('back', 18)}`; document.body.appendChild(tt); tt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' }); Store.channel = 'web'; try { const q = new URLSearchParams(location.search).get('q'); if (q && St.CITIES[q]) Q.city = q; } catch (e) { } document.documentElement.classList.toggle('dark', S().prefs.theme === 'dark'); bind(); route(); if (!UI.maintenance('web', document.body)) setTimeout(() => UI.popup('web', document.body, popLink), 1400); } };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && SP.open) spOpen(null); });
+  addEventListener('resize', () => { if (root) I3D.blob($('.wnav .verts', root)); });
+  window.DarnaWeb = { mount(el) { root = el; setTimeout(() => document.documentElement.classList.add('i3seen'), 2400); const tt = document.createElement('button'); tt.id = 'totop'; tt.className = 'totop'; tt.dataset.act = 'totop'; tt.setAttribute('aria-label', 'Revenir en haut'); tt.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg>${ic('back', 18)}`; document.body.appendChild(tt); tt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' }); Store.channel = 'web'; try { const q = new URLSearchParams(location.search).get('q'); if (q && St.CITIES[q]) Q.city = q; } catch (e) { } document.documentElement.classList.toggle('dark', S().prefs.theme === 'dark'); bind(); route(); if (!UI.maintenance('web', document.body)) setTimeout(() => UI.popup('web', document.body, popLink), 1400); } };
 })();

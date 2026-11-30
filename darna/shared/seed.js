@@ -17,7 +17,7 @@
     hedi: { name: 'Hédi Jaziri', short: 'Hédi', av: '#2E9E6A', since: 2022, superhost: true, langs: 'arabe, allemand, français', resp: '1 h' },
     moncef: { name: 'Moncef Gharbi', short: 'Moncef', av: '#F07F2D', since: 2018, superhost: true, langs: 'arabe, français, anglais', resp: '20 min' }
   };
-  const AMEN = { mer: ['wave', 'Vue sur la mer'], wifi: ['wifi', 'Wi-Fi fibre'], clim: ['snow', 'Climatisation'], dej: ['cup', 'Petit-déjeuner tunisien'], parking: ['car', 'Parking gratuit'], auto: ['key', 'Arrivée autonome'], piscine: ['pool', 'Piscine privée'], bbq: ['flame', 'Barbecue'], hammam: ['bath', 'Hammam'], chem: ['flame', 'Cheminée'], famille: ['users', 'Adapté aux familles'], plage: ['island', 'Accès plage'] };
+  const AMEN = { mer: ['wave', 'Vue sur la mer'], wifi: ['wifi', 'Wi-Fi fibre'], clim: ['snow', 'Climatisation'], dej: ['cup', 'Petit-déjeuner tunisien'], parking: ['car', 'Parking gratuit'], auto: ['key', 'Arrivée autonome'], piscine: ['pool', 'Piscine privée'], bbq: ['flame', 'Barbecue'], hammam: ['bath', 'Hammam'], chem: ['flame', 'Cheminée'], famille: ['users', 'Adapté aux familles'], plage: ['island', 'Accès plage'], animaux: ['heart', 'Animaux acceptés'] };
   const CATS = [['all', 'grid', 'Tout'], ['mer', 'wave', 'Mer'], ['medina', 'arch', 'Médina'], ['piscine', 'pool', 'Piscine'], ['desert', 'dune', 'Désert'], ['iles', 'island', 'Îles'], ['nature', 'tree', 'Nature']];
   const PHOTOS = ['sidi-house', 'villa-pool', 'medina-patio', 'patio-big', 'hero-door', 'phone-villa', 'phone-sidi', 'left-flowers', 'ksar-flag'];
   const I = (n) => 'img/' + n + '.jpg';
@@ -79,6 +79,7 @@
       { id: 'LIT-2031', code: 'DRN-48213', by: 'u2', reason: 'Climatisation en panne', detail: 'La climatisation de la chambre principale ne fonctionne pas depuis l’arrivée.', status: 'open', prio: 'Urgent', at: day(-1), msgs: [] },
       { id: 'LIT-2027', code: 'DRN-48190', by: 'u4', reason: 'Caution non restituée', detail: 'La caution de 100 DT n’a pas été rendue.', status: 'open', prio: 'Normal', at: day(-6), msgs: [] }
     ];
+    listings.filter(l => [2, 5, 11, 12, 22].includes(l.id)).forEach(l => l.am.push('animaux'));
     const exps = [
       { id: 1, t: 'Coucher de soleil à dos de dromadaire', city: 'Douz', dur: '3 h', p: 85, r: 4.96, n: 312, img: 'ksar-flag', host: 'moncef', cat: 'Sahara', desc: 'Balade dans les dunes du Grand Erg oriental, thé à la menthe et pain mella cuit dans le sable.' },
       { id: 2, t: 'Atelier poterie à Guellala', city: 'Djerba', dur: '2 h 30', p: 55, r: 4.9, n: 128, img: 'left-flowers', host: 'moncef', cat: 'Artisanat', desc: 'Façonne ta propre jarre avec un potier de Guellala, puis repars avec ta création.' },

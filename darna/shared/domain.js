@@ -301,6 +301,7 @@
 
   /* seed the ledger from existing bookings */
   function backfill(S) {
+    if (!S.listings.some(l => (l.am || []).includes('animaux'))) S.listings.filter(l => [2, 5, 11, 12, 22].includes(l.id)).forEach(l => l.am.push('animaux'));
     if (!S.exps.some(e => e.kind === 'service') || !S.listings.some(l => /Hôtel|hôtes/.test(l.type))) { const F = R.seed(); F.exps.filter(e => e.kind === 'service' && !S.exps.some(x => x.id === e.id)).forEach(e => S.exps.push(e)); F.listings.filter(l => /Hôtel|hôtes/.test(l.type) && !S.listings.some(x => x.id === l.id)).forEach(l => S.listings.push(l)); }
     if (!S.requests) S.requests = [
       { id: 'REQ-1003-42', kind: 'cohote', name: 'Nadia B.', email: 'nadia.b@example.com', phone: '', city: 'Djerba', text: 'Je vis à Lyon, notre houch familial à Midoun est vide 10 mois par an. Je cherche un co-hôte pour l’accueil et le ménage.', by: null, at: Date.now() - 36e5 * 5, status: 'new', notes: [] },
