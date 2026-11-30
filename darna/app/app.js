@@ -44,7 +44,7 @@
   /* ---------- shell ---------- */
   function shell() {
     screen.innerHTML = `
-      <div class="sbar" id="sbar"><span>9:41</span><span class="row g6">${ic('wifi', 16)}<span class="bat"></span></span></div>
+      <div class="sbar" id="sbar"><span id="clock">${new Date().toTimeString().slice(0, 5)}</span><span class="row g6">${ic('wifi', 16)}<span class="bat"></span></span></div>
       ${['explore', 'favs', 'trips', 'inbox', 'profile'].map((k, i) => `<section class="page tabpage ${i ? '' : 'on'}" id="t-${k}"></section>`).join('')}
       <div class="mapview" id="mapview"><div class="tnmap" id="appmap" style="position:absolute;inset:0"></div>
         <div class="map-top"><button class="sbox" data-act="search" style="margin:0;width:100%;height:52px">${ic('search', 20)}<div class="col f1"><span class="t1" id="mt1"></span><span class="t2" id="mt2"></span></div><span class="icon-btn flat" data-act="filters">${ic('sliders', 18)}</span></button></div>
@@ -58,6 +58,17 @@
     renderAll();
     mapApi = TnMap($('#appmap'), { uid: 'a', fitW: 470, center: [345, 455], weather: true, onPin: (id) => showMapCard(id) });
     bind(); movePill(); badges();
+    setInterval(() => { const c = $('#clock'); if (c) c.textContent = new Date().toTimeString().slice(0, 5); }, 15000);
+    pullToRefresh($('#t-explore'));
+  }
+  /* pull to refresh on the home screen (touch and mouse) */
+  function pullToRefresh(el) {
+    if (!el) return; const ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = `<span class="ptr-c">${ic('refresh', 18)}</span>`; el.parentNode.appendChild(ind);
+    let y0 = null, d = 0;
+    el.addEventListener('pointerdown', (e) => { if (el.scrollTop <= 0 && !e.target.closest('.hscroll,.stories,.promos,.cats,.car')) { y0 = e.clientY; d = 0; } });
+    el.addEventListener('pointermove', (e) => { if (y0 === null) return; d = Math.max(0, Math.min(120, (e.clientY - y0) * .5)); if (d > 4) { ind.style.transform = `translate(-50%,${d}px)`; ind.style.opacity = Math.min(1, d / 60); ind.querySelector('svg').style.transform = `rotate(${d * 3}deg)`; ind.classList.toggle('ready', d > 70); } });
+    const up = () => { if (y0 === null) return; y0 = null; if (d > 70) { ind.classList.add('spin'); ind.style.transform = 'translate(-50%,64px)'; if (navigator.vibrate) navigator.vibrate(10); refreshList(); setTimeout(() => { ind.classList.remove('spin', 'ready'); ind.style.transform = ''; ind.style.opacity = 0; toast('À jour', 'check', screen); }, 900); } else { ind.style.transform = ''; ind.style.opacity = 0; } d = 0; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
   }
   function renderAll() { renderExplore(); renderFavs(); renderTrips(); renderInbox(); renderProfile(); }
   function badges() {
@@ -155,7 +166,7 @@
           ${row('bell', 'Notifications', `<button class="sw on" data-sw aria-label="Notifications"></button>`, true)}
         </div>
         <div class="card col rv" style="padding:4px 16px">${[['user', 'Mon profil et mes documents', 'kyc'], ['file', 'Aide & informations', 'infohub'], ['gift', 'Cartes cadeaux', 'gift'], ['shield', 'Darna Protect', 'protect'], ['tag', 'Codes promo', 'promos'], ['shield', 'Connexion & sécurité', 'sec'], ['chat', 'Centre d’aide 24/7', 'support'], ['play', 'Revoir l’introduction', 'replay']].map(([i, n, a], k, arr) => `<button class="row g14 rip" data-act="${a}" style="height:56px;${k < arr.length - 1 ? 'border-bottom:1px solid var(--line);' : ''}text-align:left">${ic(i, 22)}<span class="f1 s15">${n}</span>${ic('chev', 18)}</button>`).join('')}</div>
-        <div class="card col g10 rv" style="padding:16px"><b class="s15">Les autres applications Darna</b><p class="muted s13">Ouvre-les dans un autre onglet : tout ce que tu fais ici y apparaît en direct.</p><div class="row g8"><a class="btn btn-l btn-sm f1" href="web.html" target="_blank">${ic('monitor', 16)} Site web</a><a class="btn btn-l btn-sm f1" href="admin.html" target="_blank">${ic('grid', 16)} Admin</a></div><button class="btn btn-b btn-sm" data-act="install">${ic('download', 16)} Installer l’app sur mon téléphone</button><button class="s13 b muted u" data-act="resetdemo" style="align-self:flex-start">Réinitialiser les données de démo</button></div>
+        <div class="card col g10 rv" style="padding:16px"><div class="row g12"><span class="pg-ic" style="width:44px;height:44px">${ic('download', 20)}</span><div class="col f1"><b class="s15">Installer Darna</b><span class="muted s12">Sur l’écran d’accueil, comme une vraie application.</span></div></div><button class="btn btn-b btn-sm" data-act="install">${ic('download', 16)} Installer l’app</button><button class="s13 b muted u" data-act="resetdemo" style="align-self:flex-start">Réinitialiser les données de démo</button><span class="muted s12" style="text-align:center">Darna · version ${new Date().getFullYear()}.${String(new Date().getMonth() + 1).padStart(2, '0')}</span></div>
       </div><div style="height:30px"></div>`;
     reveal(el); setTimeout(() => { countUp(el); $$('[data-w]', el).forEach(i => i.style.width = i.dataset.w + '%'); }, 250); badges();
     segInit($('#langseg'), (i) => setPref('lang', ['fr', 'en', 'ar'][i]));

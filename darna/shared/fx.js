@@ -305,10 +305,5 @@
   const dshort = (iso) => { const d = new Date(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
   const ago = (ts) => { const s = (Date.now() - ts) / 1000; return s < 60 ? 'à l’instant' : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : s < 86400 ? `il y a ${Math.floor(s / 3600)} h` : `il y a ${Math.floor(s / 86400)} j`; };
   /* Suite switcher: the three apps link to each other */
-  function suite(cur) {
-    const el = document.createElement('nav'); el.className = 'suite'; el.setAttribute('aria-label', 'Applications Darna');
-    el.innerHTML = [['index.html', 'hub', 'Accueil'], ['app.html', 'phone', 'App'], ['web.html', 'monitor', 'Site web'], ['admin.html', 'grid', 'Admin']].map(([h, i, n]) => `<a href="${h}" class="${h.startsWith(cur) ? 'on' : ''}">${ic(i, 15)}<span>${n}</span></a>`).join('') + `<span class="live-dot" title="Synchronisé en direct"></span>`;
-    document.body.appendChild(el);
-  }
-  window.FX = { P, ic, logo, wm, $, $$, fmt, countUp, reveal, burst, petals, flip, toast, live, carousel, TnMap, reduce, esc, dshort, ago, MONTHS, suite };
+  window.FX = { P, ic, logo, wm, $, $$, fmt, countUp, reveal, burst, petals, flip, toast, live, carousel, TnMap, reduce, esc, dshort, ago, MONTHS };
 })();

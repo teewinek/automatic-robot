@@ -1,112 +1,16 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr-TN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E3B4A">
-<title>Darna</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/core.css">
-<style>
-  body{background:radial-gradient(120% 80% at 50% 0%,#13506a 0%,#0B2E3E 45%,#061a24 100%);color:#fff;min-height:100vh}
-  .zell{position:fixed;inset:-20%;opacity:.06;background-image:radial-gradient(circle at 50% 50%,#fff 2px,transparent 3px),linear-gradient(45deg,transparent 47%,#fff 48%,#fff 52%,transparent 53%),linear-gradient(-45deg,transparent 47%,#fff 48%,#fff 52%,transparent 53%);background-size:56px 56px;animation:zell 20s linear infinite;pointer-events:none}
-  #intro{position:fixed;inset:0;z-index:2000;background:radial-gradient(120% 90% at 50% 30%,#13506a 0%,#0B2E3E 45%,#061a24 100%);display:grid;place-items:center;overflow:hidden}
-  #intro.out{clip-path:circle(0% at 50% 50%);transition:clip-path 1s cubic-bezier(.7,0,.3,1)}
-  #intro .imap{position:absolute;width:min(70vh,560px);height:min(95vh,760px);left:50%;top:50%;transform:translate(-50%,-50%)}
-  #intro path.tn{fill:none;stroke:#7cc6f0;stroke-width:1.6;stroke-dasharray:4200;stroke-dashoffset:4200;animation:dr 2.2s var(--ease) .2s forwards,tnf 1s ease 2s forwards}
-  @keyframes tnf{to{fill:rgba(124,198,240,.08)}}
-  #intro circle{fill:#F2B33D;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .5s var(--spring) forwards}
-  #intro .ring{fill:none;stroke:#F2B33D;stroke-width:1;animation:ring 2s ease-out infinite}
-  @keyframes ring{0%{transform:scale(.4);opacity:1}100%{transform:scale(3);opacity:0}}
-  #intro .door{width:132px;height:132px;filter:drop-shadow(0 20px 50px rgba(0,0,0,.4));opacity:0;transform:scale(.6) translateY(20px);animation:doorIn .9s var(--spring) 1.1s forwards;position:relative}
-  #intro .door .logo{width:132px;height:132px}
-  #intro .door-l{transform-box:fill-box;transform-origin:left center;animation:openD 1.1s var(--ease) 2.1s forwards}
-  #intro .door-r{transform-box:fill-box;transform-origin:right center;animation:openD 1.1s var(--ease) 2.1s forwards}
-  @keyframes doorIn{to{opacity:1;transform:none}}@keyframes openD{to{transform:scaleX(.15)}}
-  #intro .glow{position:absolute;left:46px;width:40px;height:60px;border-radius:30px 30px 0 0;background:radial-gradient(circle at 50% 80%,#fff4cf,#F2B33D 40%,transparent 70%);top:36px;opacity:0;animation:glow 1.4s ease 2.3s forwards;filter:blur(6px)}
-  @keyframes glow{50%{opacity:1;transform:scale(1.8)}100%{opacity:.6;transform:scale(1.4)}}
-  #intro .word{display:flex;font-size:64px;font-weight:800;letter-spacing:-.05em}
-  #intro .word span{display:inline-block;opacity:0;transform:translateY(40px) rotate(8deg);animation:let .7s var(--spring) forwards}
-  #intro .tag{font-size:17px;opacity:0;animation:fadeUp .8s var(--ease) 2.9s forwards;color:#cfe6f5;text-align:center}
-  #intro .tag b{font-family:var(--fa);font-size:22px;display:block;color:#fff;margin-top:4px}
-  #intro .skip{position:absolute;right:24px;bottom:24px;color:#cfe6f5;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08)}
-  .hub{position:relative;max-width:1180px;margin:0 auto;padding:56px max(16px,4vw) 100px}
-  .hub h1{font-size:clamp(38px,5vw,62px);line-height:1.02;letter-spacing:-.045em;font-weight:800;max-width:760px}
-  .apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:40px}
-  .appc{position:relative;border-radius:28px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);color:#fff;display:flex;flex-direction:column;transition:transform .5s var(--spring),border-color .3s,box-shadow .4s}
-  .appc:hover{transform:translateY(-8px);border-color:rgba(255,255,255,.3);box-shadow:0 30px 60px rgba(0,0,0,.35)}
-  .appc .pic{height:200px;position:relative;overflow:hidden}
-  .appc .pic img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease)}
-  .appc:hover .pic img{transform:scale(1.07)}
-  .appc .pic::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(6,26,36,.85))}
-  .appc .ico{position:absolute;left:20px;bottom:-24px;z-index:2;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  .appc .ct{padding:38px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
-  .appc li{list-style:none;display:flex;gap:8px;align-items:center;font-size:13.5px;color:#cfe0ea}
-  .stat{display:flex;flex-direction:column;padding:16px 20px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);min-width:150px;flex:1}
-  .stat b{font-size:28px;letter-spacing:-.02em}
-  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
-  .flow div{padding:16px;border-radius:18px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.2);font-size:14px;line-height:1.5;color:#cfe0ea}
-  .flow b{color:#fff;display:block;margin-bottom:4px}
-  .hubfeed .it{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13.5px;animation:bubIn .5s var(--spring)}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Darna · Location de vacances en Tunisie</title>
+<link rel="canonical" href="https://darna.tn/web.html">
+<meta http-equiv="refresh" content="0; url=web.html">
+<link rel="icon" href="img/icon-192.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E3B4A;color:#fff;font:600 16px system-ui,sans-serif}a{color:#F2B33D}</style>
 </head>
 <body>
-<div class="zell"></div>
-<main class="hub">
-  <div class="row g10" style="margin-bottom:26px"><span id="hlogo"></span><span class="wm" style="color:#fff;font-size:30px">darna<i>.</i></span><span class="badge" style="margin-left:8px;background:rgba(255,255,255,.12);color:#fff">Suite de démonstration</span></div>
-  <h1>Trois applications, <span style="color:var(--sahara)">une seule plateforme</span>.</h1>
-  <p class="s18" style="color:#cfe0ea;margin-top:16px;max-width:640px;line-height:1.55">L’app mobile, le site web et le back-office partagent les mêmes données en direct. Ouvre-les dans des onglets séparés : une réservation faite dans l’app apparaît aussitôt dans l’admin.</p>
-  <div class="row g12 wrap" style="margin-top:28px" id="stats"></div>
-  <div class="apps" id="apps"></div>
-  <h2 class="s24 xb" style="margin-top:56px;letter-spacing:-.02em">Comment elles sont reliées</h2>
-  <div class="flow">
-    <div><b>Réservation</b>App ou site → apparaît dans l’admin (Réservations) et dans le mode hôte.</div>
-    <div><b>Nouvelle annonce</b>Mode hôte de l’app → à modérer dans l’admin → publiée dans l’app et sur le site.</div>
-    <div><b>Support & litiges</b>Le voyageur écrit ou signale un problème dans l’app → l’admin répond → notification dans l’app.</div>
-    <div><b>Codes promo, frais, bannière</b>Modifiés dans l’admin → appliqués tout de suite au paiement et à l’accueil.</div>
-  </div>
-  <div class="row sb wrap g16" style="margin-top:48px;align-items:flex-start">
-    <div style="flex:1 1 420px"><b class="s18">Activité en direct</b><div class="hubfeed" id="feed" style="margin-top:8px"></div></div>
-    <div class="col g10" style="flex:0 1 300px"><button class="btn btn-l" id="replay" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Revoir l’intro</button><button class="btn btn-l" id="reset" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Réinitialiser les données de démo</button></div>
-  </div>
-</main>
-<div id="intro" aria-hidden="true"></div>
-<script src="shared/geo.js"></script>
-<script src="shared/world.js"></script>
-<script src="shared/weather.js"></script>
-<script src="shared/seed.js"></script>
-<script src="shared/domain.js"></script>
-<script src="shared/store.js"></script>
-<script src="shared/docs.js"></script>
-<script src="shared/fx.js"></script>
-<script src="shared/ui.js"></script>
-<script>
-(function(){
-  const { ic, logo, $, fmt, countUp, ago, esc, reveal } = FX;
-  $('#hlogo').innerHTML = logo(40, true);
-  function intro(){
-    const el = $('#intro'); el.className=''; el.style.display='grid';
-    const cities = ['Tunis','Bizerte','Tabarka','Hammamet','Sousse','Kairouan','Sfax','Gabès','Djerba','Tozeur','Douz','Tataouine','Mahdia','Le Kef'];
-    el.innerHTML = `<svg class="imap" viewBox="150 90 400 760" aria-hidden="true"><path class="tn" d="${GEO.TN}"/>${cities.map((c,i)=>{const [x,y]=Store.proj(...Store.CITIES[c]);return `<circle cx="${x}" cy="${y}" r="3.5" style="animation-delay:${1.6+i*.07}s"/>${i%3===0?`<circle class="ring" cx="${x}" cy="${y}" r="4" style="animation-delay:${2+i*.1}s"/>`:''}`}).join('')}</svg>
-      <div class="col g16" style="align-items:center;position:relative;z-index:2"><div class="door">${logo(132)}<i class="glow"></i></div><div class="word">${'darna'.split('').map((c,i)=>`<span style="animation-delay:${2.3+i*.07}s">${c}</span>`).join('')}<span style="animation-delay:2.7s;color:var(--orange)">.</span></div><p class="tag">Tounes, kima f’darek.<b>دارنا · دارك في تونس</b></p></div>
-      <button class="skip" id="skip">Passer l’intro ›</button>`;
-    let ended=false; const end=()=>{ if(ended) return; ended=true; el.classList.add('out'); setTimeout(()=>{ el.style.display='none'; countUp($('#stats')); },1000); };
-    $('#skip').onclick=end; setTimeout(end,4500);
-  }
-  const A = [
-    ['app.html','phone','Application mobile','iOS & Android','phone-villa','linear-gradient(135deg,#F59443,#E5661A)',['Recherche en 3 étapes, carte de la Tunisie','Paiement carte, D17, Flouci, 3×','Voyages, avis, litiges, chat','Mode hôte et ajout d’annonce']],
-    ['web.html','monitor','Site web','darna.tn','sidi-house','linear-gradient(135deg,#1678C9,#0B5FA5)',['Recherche avec carte synchronisée','Calendrier de disponibilités réel','Checkout et codes promo','Estimateur de revenus hôtes']],
-    ['admin.html','grid','Back-office admin','admin.darna.tn','medina-patio','linear-gradient(135deg,#0E3B4A,#2E6F84)',['Tableau de bord et activité live','Modération, KYC, réservations','Litiges et support client','Codes promo, frais, bannière']]
-  ];
-  $('#apps').innerHTML = A.map(([h,i,n,s,img,bg,f],k)=>`<a class="appc rv" href="${h}" style="--d:${k*120}ms"><div class="pic"><img src="img/${img}.jpg" alt=""><span class="ico" style="background:${bg}">${ic(i,26)}</span></div><div class="ct"><div class="col"><b class="s20">${n}</b><span class="s13" style="color:#9fbccb">${s}</span></div><ul style="padding:0;margin:4px 0 0" class="col g8">${f.map(x=>`<li>${ic('check',15)}${x}</li>`).join('')}</ul><span class="btn btn-l btn-sm" style="margin-top:auto;align-self:flex-start;background:#fff;color:#10212B;border:0">Ouvrir ${ic('ext',15)}</span></div></a>`).join('');
-  const K = { book:'calendar', list:'home', kyc:'shield', ok:'check', ko:'x', chat:'chat', flag:'flag', star:'star', tag:'tag', settings:'settings' };
-  function stats(){ const k = Store.kpis(); $('#stats').innerHTML = [[k.active,'logements en ligne'],[k.bookings,'réservations'],[k.gmv,'DT de volume'],[k.pending,'annonces à modérer']].map(([v,l])=>`<div class="stat"><b data-count="${v}">${fmt(v)}</b><span class="s13" style="color:#9fbccb">${l}</span></div>`).join('');
-    $('#feed').innerHTML = Store.s.activity.slice(0,6).map(a=>`<div class="it">${ic(K[a.k]||'activity',16)}<span class="f1">${esc(a.t)}</span><span class="s12" style="color:#9fbccb">${ago(a.at)}</span></div>`).join(''); }
-  Store.ready.then(() => { stats(); reveal(document); Store.on(()=>{ stats(); countUp($('#stats')); }); });
-  $('#replay').onclick = intro; $('#reset').onclick = ()=>{ Store.reset(); FX.toast('Données réinitialisées','refresh'); };
-  intro(); FX.suite('index');
-})();
-</script>
+<p>Ouverture de <a href="web.html">Darna</a>…</p>
+<script>location.replace('web.html' + location.search + location.hash);</script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E3B4A">
-<title>Darna App</title>
+<title>Darna</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
@@ -17,23 +17,8 @@
 <link rel="stylesheet" href="shared/pages.css">
 </head>
 <body>
-<div class="stage">
-  <div class="side">
-    <span class="badge" style="box-shadow:var(--sh1)">Application mobile · iOS & Android</span>
-    <h1 style="margin-top:14px">Séjours uniques<br>en <span style="color:var(--blue)">Tunisie</span>.</h1>
-    <p class="muted s15" style="margin:12px 0 16px;line-height:1.55">Tout fonctionne : recherche, carte, réservation, paiement, chat, avis, litiges, mode hôte.</p>
-    <ul style="padding:0;margin:0" id="feat"></ul>
-    <div class="col g8" style="margin-top:18px">
-      <a class="btn btn-l btn-sm" href="admin.html" target="_blank" style="justify-content:flex-start">Ouvrir l’admin à côté pour voir la synchro</a>
-      <a class="btn btn-l btn-sm" href="web.html" target="_blank" style="justify-content:flex-start">Ouvrir le site web</a>
-    </div>
-  </div>
+<div class="stage"><span class="amb a1"></span><span class="amb a2"></span><span class="amb a3"></span>
   <div class="device" id="device"><div class="island"></div><div class="screen" id="screen"></div></div>
-  <div class="side-r col g12">
-    <div class="row sb"><b class="s15">Activité en direct</b><span class="row g6 s12 b" style="color:var(--green)"><i class="live-dot" style="margin:0"></i> Live</span></div>
-    <div class="feed" id="feed"></div>
-    <p class="muted s12" style="line-height:1.5">Réservations, annonces et messages de l’app, du site et de l’admin apparaissent ici en temps réel.</p>
-  </div>
 </div>
 <script src="shared/geo.js"></script>
 <script src="shared/world.js"></script>
@@ -48,15 +33,10 @@
 <script src="app/app.js"></script>
 <script>
 (function(){
-  const { ic, $, ago, esc } = FX;
-  $('#feat').innerHTML = [['shield','Logements vérifiés'],['map','Carte de toute la Tunisie'],['lock','Paiement en dinars sécurisé'],['activity','Synchronisé avec le site et l’admin']].map(([i,t])=>`<li><span>${ic(i,18)}</span>${t}</li>`).join('');
-  const K = { book:'calendar', list:'home', kyc:'shield', ok:'check', ko:'x', chat:'chat', flag:'flag', star:'star', tag:'tag', settings:'settings' };
-  const feed = () => { $('#feed').innerHTML = Store.s.activity.slice(0,8).map(a=>`<div class="it"><i>${ic(K[a.k]||'activity',15)}</i><div class="col"><span>${esc(a.t)}</span><span class="muted s12">${ago(a.at)}</span></div></div>`).join(''); };
-  Store.ready.then(() => { feed(); Store.on(feed);
+  const $ = (q) => document.querySelector(q);
   function fit(){ const d=$('#device'); if (innerWidth<=520){ d.style.transform=''; return; } d.style.transform=`scale(${Math.min(1,(innerHeight-40)/844)})`; }
   addEventListener('resize', fit); fit();
-  DarnaApp.mount($('#screen')); });
-  if (innerWidth > 520) FX.suite('app');
+  Store.ready.then(() => DarnaApp.mount($('#screen')));
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__bip = e; });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { try { navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch (e) {} }
 })();

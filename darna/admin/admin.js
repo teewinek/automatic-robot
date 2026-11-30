@@ -3,6 +3,8 @@
 (function () {
   const { ic, logo, $, $$, fmt, countUp, reveal, toast, live, petals, TnMap, esc, dshort, ago } = FX;
   const St = Store, S = () => St.s;
+  let collapsed = false, seenAt = 0; try { collapsed = localStorage.getItem('darna.admin.rail') === '1'; seenAt = +localStorage.getItem('darna.admin.seen') || 0; } catch (e) { }
+  const newCount = () => S().activity.filter(x => x.at > seenAt).length;
   let reqF = 'new', reqK = 'all', reqSel = null;
   let root, sec = 'dash', sel = null, lf = 'todo', lq = '', bf = 'all', bq = '', thSel = null, dSel = null, uSel = null, uTab = 'profil', uf = 'all', uq = '', liveF = 'all', livePaused = false, payF = 'all', anaK = 0, cmsTab = 'popup', setTab = 'brand', msgF = 'all';
 
@@ -297,11 +299,11 @@
     if (!allowed(sec)) sec = 'dash';
     if (sec === 'user' && !St.user(uSel)) sec = 'users';
     const y = window.scrollY, M = MENU(), me = St.me || { name: 'Démo locale', role: 'tous les droits' };
-    root.innerHTML = `<div class="adm"><aside class="side"><div class="row g10" style="padding:0 8px 16px">${logo(34, true)}<span class="wm" style="color:#fff;font-size:24px">${esc(((S().settings.brand || {}).name || 'darna').toLowerCase())}<i>.</i></span><span class="badge" style="background:var(--sahara);margin-left:auto">ADMIN</span></div>
-      ${M.map(([k, i, n, c]) => k === 'g' ? `<div class="grp">${i}</div>` : `<button data-go="${k}" class="${k === sec || (sec === 'user' && k === 'users') ? 'on' : ''}">${ic(i, 18)}<span class="f1">${n}</span>${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}
+    root.innerHTML = `<div class="adm ${collapsed ? 'rail' : ''}"><aside class="side"><div class="row g10" style="padding:0 8px 16px">${logo(34, true)}<span class="wm" style="color:#fff;font-size:24px">${esc(((S().settings.brand || {}).name || 'darna').toLowerCase())}<i>.</i></span><span class="badge" style="background:var(--sahara);margin-left:auto">ADMIN</span></div>
+      ${M.map(([k, i, n, c]) => k === 'g' ? `<div class="grp">${i}</div>` : `<button data-go="${k}" data-tip="${n}" class="${k === sec || (sec === 'user' && k === 'users') ? 'on' : ''}">${ic(i, 18)}<span class="f1 lbl">${n}</span>${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}
       <div style="margin-top:auto;padding:14px;border-radius:14px;background:rgba(255,255,255,.07)" class="col g6"><span class="s12" style="color:#8fb2c2">Synchronisation</span><span class="row g6 s13 b" style="color:#9be3ad"><i class="live-dot" style="margin:0"></i> App, site et admin reliés</span></div></aside>
       <div class="main"><div class="mobnav">${M.filter(m => m[0] !== 'g').map(([k, , n, c]) => `<button data-go="${k}" class="${k === sec ? 'on' : ''}">${n}${c ? ' · ' + c : ''}</button>`).join('')}</div>
-        <div class="top"><button class="inp" data-a="cmdk" style="flex:0 1 420px;cursor:text">${ic('search', 18)}<span class="f1" style="text-align:left">Rechercher réservation, annonce, utilisateur…</span><span class="kbd">Ctrl K</span></button><div class="row g10" style="margin-left:auto"><span class="livepill">${ic('activity', 14)} ${S().activity.length} événements</span><button class="icon-btn flat" data-a="dark" aria-label="Thème">${ic(document.documentElement.classList.contains('dark') ? 'sun' : 'moon', 18)}</button><span class="row g10">${avatar({ name: me.name }, 36)}<span class="col"><b class="s13">${esc(me.name)}</b><span class="muted s12">${esc(me.role)}</span></span>${St.mode === 'server' ? `<button class="icon-btn flat" data-a="logout" aria-label="Se déconnecter">${ic('logout', 16)}</button>` : ''}</span></div></div>
+        <div class="top"><button class="icon-btn flat" data-a="rail" aria-label="${collapsed ? 'Déplier' : 'Replier'} le menu" title="Menu">${ic('menu', 19)}</button><button class="inp" data-a="cmdk" style="flex:0 1 420px;cursor:text">${ic('search', 18)}<span class="f1" style="text-align:left">Rechercher réservation, annonce, utilisateur…</span><span class="kbd">Ctrl K</span></button><div class="row g10" style="margin-left:auto"><span class="livepill">${ic('activity', 14)} ${S().activity.length} événements</span><span style="position:relative"><button class="icon-btn flat" data-a="bell" aria-label="Notifications">${ic('bell', 18)}${newCount() ? `<b class="dotn" style="position:absolute;top:-3px;right:-3px">${newCount()}</b>` : ''}</button><div class="bellpop" id="bellpop"></div></span><button class="icon-btn flat" data-a="dark" aria-label="Thème">${ic(document.documentElement.classList.contains('dark') ? 'sun' : 'moon', 18)}</button><span class="row g10">${avatar({ name: me.name }, 36)}<span class="col"><b class="s13">${esc(me.name)}</b><span class="muted s12">${esc(me.role)}</span></span>${St.mode === 'server' ? `<button class="icon-btn flat" data-a="logout" aria-label="Se déconnecter">${ic('logout', 16)}</button>` : ''}</span></div></div>
         <div class="body sec" id="abody">${SEC[sec]()}</div></div></div>`;
     if (keepScroll) window.scrollTo(0, y);
     const b = $('#abody', root); reveal(b);
@@ -434,7 +436,7 @@
   function bind() {
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdk(); } if (e.key === 'Escape') { closeDrawer(); $('#amodal')?.classList.remove('on'); } });
     document.addEventListener('click', (e) => {
-      if (!root.isConnected) return;
+      if (!root.isConnected) return; if (!e.target.closest('#bellpop,[data-a=bell]')) $('#bellpop', root)?.classList.remove('on');
       const g = e.target.closest('[data-go]'); if (g) { sec = g.dataset.go; render(); window.scrollTo({ top: 0 }); return; }
       const us = e.target.closest('[data-user]'); if (us) { closeDrawer(); return openUser(us.dataset.user); }
       const gol = e.target.closest('[data-gol]'); if (gol) { sec = 'list'; lf = 'all'; sel = +gol.dataset.gol; render(); return; }
@@ -463,6 +465,8 @@
       const ft = e.target.closest('[data-feat]'); if (ft) { const f = { ...S().settings.features }; f[ft.dataset.feat] = f[ft.dataset.feat] === false; St.setting('features', f); ft.classList.toggle('on', f[ft.dataset.feat]); toast(`${f[ft.dataset.feat] ? 'Activée' : 'Désactivée'} sur l’app et le site`, 'grid'); return; }
       const a = e.target.closest('[data-a]'); if (!a) return; const act = a.dataset.a;
       if (act === 'cmdk') cmdk();
+      if (act === 'rail') { collapsed = !collapsed; try { localStorage.setItem('darna.admin.rail', collapsed ? '1' : ''); } catch (er) { } $('.adm', root).classList.toggle('rail', collapsed); }
+      if (act === 'bell') { const bp = $('#bellpop', root); const on = !bp.classList.contains('on'); if (on) { bp.innerHTML = `<div class="row sb" style="padding:12px 14px 6px"><b class="s15">Notifications</b><span class="muted s12">${newCount()} nouvelle(s)</span></div>${S().activity.slice(0, 9).map((x, i) => `<div class="bp-it ${x.at > seenAt ? 'new' : ''}" style="--i:${i}">${feedItem(x, i)}</div>`).join('')}<button class="bp-all" data-go="live">Toute l’activité ›</button>`; seenAt = Date.now(); try { localStorage.setItem('darna.admin.seen', seenAt); } catch (er) { } } bp.classList.toggle('on', on); return; }
       if (act === 'dclose2') closeDrawer();
       if (act === 'dark') { document.documentElement.classList.toggle('dark'); render(true); }
       if (act === 'logout') St.logout().then(() => render());

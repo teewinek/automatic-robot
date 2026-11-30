@@ -6,11 +6,11 @@
 
 ## Darna Suite (v3) : 3 applications reliées
 
-Dossier `darna/`. Ouvre `darna/index.html` (ou sers le dossier avec `python3 -m http.server`) :
+Dossier `darna/`. Ouvre `darna/web.html` (le site), `darna/app.html` (l’app) ou `darna/admin.html` (l’admin), chacune séparément, ou lance le serveur (voir `darna/LISEZMOI.md`) :
 
 | Fichier | Application |
 |---|---|
-| `index.html` | Accueil de la suite avec l’intro animée, les statistiques et l’activité en direct |
+| `index.html` | Redirige vers le site |
 | `app.html` + `app/` | Application mobile (plein écran sur téléphone) |
 | `web.html` + `web/` | Site web darna.tn |
 | `admin.html` + `admin/` | Back-office admin |

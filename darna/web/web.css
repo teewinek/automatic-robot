@@ -111,3 +111,19 @@ body{background:var(--bg)}
 .whero .bg{will-change:transform}
 @media (max-width:700px){.protect,.appband{padding:28px 20px}.appband{padding-bottom:0}.how::before{display:none}.ph-pill{left:-10px}.ph-pill.two{right:-10px}.protect-cards{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.how-ic,.protect-shield,.ph-pill,.appband::before{animation:none}}
+
+/* v9: compact search in the header, back-to-top with progress, 3D cards */
+.minisearch{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;align-items:center;gap:10px;padding:6px 6px 6px 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh1);font-size:13.5px;white-space:nowrap;transition:all .45s var(--spring);pointer-events:none}
+.minisearch span:first-child{display:flex;align-items:center;gap:10px}.minisearch i{width:1px;height:18px;background:var(--line)}
+.ms-go{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--orange),#E5661A);color:#fff}
+.wnav.is-home .minisearch{display:flex}
+.wnav.is-home.mini .minisearch{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.wnav.is-home.mini .links{opacity:0;pointer-events:none;transform:translateY(-8px)}
+.wnav .links{transition:opacity .35s,transform .35s}
+.wnav.stuck{height:68px;transition:height .35s}
+.totop{position:fixed;right:22px;bottom:22px;z-index:60;width:50px;height:50px;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:var(--sh2);display:grid;place-items:center;transform:translateY(90px) scale(.6);opacity:0;transition:all .5s var(--spring)}
+.totop.on{transform:none;opacity:1}.totop>svg:last-child{transform:rotate(90deg)}
+.totop svg:first-child{position:absolute;inset:3px;width:44px;height:44px;transform:rotate(-90deg)}
+.totop circle{fill:none;stroke:var(--orange);stroke-width:3;stroke-linecap:round;stroke-dasharray:126;stroke-dashoffset:calc(126 - 126 * var(--p,0) / 100);transition:stroke-dashoffset .2s}
+.lc .car{transition:transform .5s var(--spring);transform-style:preserve-3d;will-change:transform}
+@media (max-width:900px){.minisearch{display:none!important}}

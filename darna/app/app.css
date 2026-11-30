@@ -1,17 +1,14 @@
 /* Darna mobile app */
 html,body{height:100%}
 body{overflow:hidden;background:#EFE8DA}
-.stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(80% 70% at 25% 15%,#fff7ea,transparent),radial-gradient(70% 70% at 85% 90%,#dbeefa,transparent),#EFE8DA}
-.side{position:absolute;left:max(4vw,24px);top:50%;transform:translateY(-50%);width:300px;color:#10212B}
-.side h1{font-size:40px;letter-spacing:-.04em;line-height:1.05;font-weight:800}
-.side li{list-style:none;display:flex;gap:10px;align-items:center;font-weight:600;margin:10px 0;font-size:14.5px}
-.side li span{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;color:var(--blue);box-shadow:var(--sh1)}
-.side-r{position:absolute;right:max(4vw,24px);top:50%;transform:translateY(-50%);width:290px;color:#10212B}
+.stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#0B2230}
+.stage .amb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:ambM 18s ease-in-out infinite alternate;pointer-events:none}
+.stage .a1{width:60vmax;height:60vmax;left:-15vmax;top:-20vmax;background:#0B5FA5}.stage .a2{width:50vmax;height:50vmax;right:-15vmax;bottom:-20vmax;background:#F07F2D;opacity:.35;animation-duration:22s}.stage .a3{width:34vmax;height:34vmax;left:40%;top:50%;background:#1F8A57;opacity:.25;animation-duration:26s}
+@keyframes ambM{to{transform:translate(8vmax,6vmax) scale(1.15)}}
 .feed{background:rgba(255,255,255,.75);backdrop-filter:blur(14px);border-radius:22px;padding:16px;box-shadow:var(--sh1);max-height:430px;overflow:hidden}
 .feed .it{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #ece6da;font-size:13px;animation:bubIn .5s var(--spring)}
 .feed .it:last-child{border:0}
 .feed .it i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:#E7F1FB;color:var(--blue)}
-@media (max-width:1180px){.side,.side-r{display:none}}
 .device{position:relative;width:390px;height:844px;border-radius:56px;background:#0b0b0d;padding:11px;box-shadow:0 0 0 2px #2c2c30,var(--sh3);flex:none;transform-origin:center}
 .device .island{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:118px;height:34px;border-radius:20px;background:#000;z-index:600;transition:width .5s var(--spring),height .5s var(--spring);display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:12px;font-weight:700;overflow:hidden}
 .device .island span{opacity:0;transition:opacity .3s}
@@ -237,3 +234,9 @@ body{overflow:hidden;background:#EFE8DA}
 .hero-ai{background-size:200% 200%!important;animation:aiGrad 8s ease infinite}
 @keyframes aiGrad{50%{background-position:100% 50%}}
 @media (prefers-reduced-motion:reduce){.story .ring,.story .ring img,.promo-c img,.promo-c::after,.hero-ai{animation:none}#screen .rv{filter:none}}
+
+/* pull to refresh */
+.ptr{position:absolute;left:50%;top:96px;z-index:40;width:40px;height:40px;margin-top:-40px;border-radius:50%;background:var(--card);box-shadow:var(--sh2);display:grid;place-items:center;color:var(--blue);opacity:0;transform:translate(-50%,0);transition:transform .35s var(--spring),opacity .25s;pointer-events:none}
+.ptr.ready{color:var(--orange)}.ptr.spin svg{animation:spinR .8s linear infinite}
+.device{box-shadow:0 0 0 2px #2c2c30,0 0 0 8px rgba(255,255,255,.04),0 40px 120px rgba(0,0,0,.55)}
+@media (max-width:520px){.stage .amb{display:none}}

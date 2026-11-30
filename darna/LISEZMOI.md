@@ -27,7 +27,7 @@ Ouvre ensuite http://localhost:8080. Les réservations, annonces, messages et r�
 Sur ton téléphone : connecte-le au même Wi-Fi que le PC et ouvre `http://ADRESSE-IP-DU-PC:8080/app.html`.
 
 ### Mode démo locale : sans serveur
-Double-clique sur `index.html`. Tout fonctionne, mais les données restent dans ce navigateur et ne sont pas partagées entre appareils.
+Double-clique sur `web.html` (le site), `app.html` (l’application) ou `admin.html` (le back-office). Tout fonctionne, mais les données restent dans ce navigateur et ne sont pas partagées entre appareils.
 
 ## Ce que fait le serveur central
 
@@ -87,6 +87,15 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - `sitemap.xml` et `robots.txt` sont générés (l’admin et l’API sont exclus). L’adresse du site se règle avec `DARNA_SITE=https://ton-domaine.tn npm run build:seo`.
 - Pour viser la première place sur Google, il faudra en plus : un vrai nom de domaine, déclarer le sitemap dans Google Search Console, une fiche Google Business, des avis réels, des liens depuis des sites tunisiens, et des versions en arabe et en anglais des pages.
 
+## Trois pages séparées
+
+Il n’y a plus de page « suite » ni de barre pour passer d’une application à l’autre :
+- `web.html` : le site (c’est aussi l’adresse d’accueil, `/` y redirige) ;
+- `app.html` : l’application, en plein écran sur téléphone, et seule au centre de l’écran, en forme de téléphone, sur ordinateur ;
+- `admin.html` : le back-office, réservé à l’équipe (non référencé par Google).
+
+Les trois partagent toujours les mêmes données en direct quand le serveur tourne.
+
 ## Les fichiers
 
 | Fichier / dossier | Rôle |
@@ -100,7 +109,7 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 | `tools/build-seo.js` | Génère les pages pour Google, `sitemap.xml` et `robots.txt` |
 | `shared/docs.js` | Vrais fichiers : facture PDF, calendrier .ics, CSV, lien Google Maps |
 | `shared/fx.js`, `shared/core.css`, `shared/geo.js` | Animations, carte de la Tunisie, design system |
-| `index.html` | Accueil de la suite |
+| `index.html` | Redirige vers le site (`web.html`) |
 | `app.html` + `app/` | Application mobile (installable sur téléphone) |
 | `web.html` + `web/` | Site web |
 | `admin.html` + `admin/` | Back-office |

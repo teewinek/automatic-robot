@@ -155,3 +155,17 @@ input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;curs
 .login-card{position:relative;z-index:1;width:min(420px,100%);background:var(--card);border-radius:24px;padding:28px;box-shadow:var(--sh3);animation:popIn .6s var(--spring)}
 @media (max-width:900px){.review-pane{position:static;max-height:none}.hero-band{padding:22px}.pcard{padding:80px 16px 16px}}
 @media (prefers-reduced-motion:reduce){.hb-orb,.sprk .sd,.pv-media img{animation:none}}
+
+/* v9: collapsible sidebar and notifications */
+.adm .side{transition:width .45s var(--spring),padding .45s}
+.adm.rail .side{width:78px;padding:20px 10px}
+.adm.rail .side .lbl,.adm.rail .side .grp,.adm.rail .side .wm,.adm.rail .side .badge,.adm.rail .side>div:last-child{display:none}
+.adm.rail .side button{justify-content:center;padding:12px 0}
+.adm.rail .side .cnt{position:absolute;top:4px;right:6px;padding:1px 6px;font-size:10px}
+.adm.rail .side button::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-6px,-50%);background:#10212B;color:#fff;font-size:12.5px;padding:6px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:all .2s;z-index:40}
+.adm.rail .side button:hover::after{opacity:1;transform:translate(0,-50%)}
+.adm.rail .side{overflow:visible}
+.bellpop{position:absolute;right:0;top:calc(100% + 10px);width:340px;max-height:460px;overflow:auto;background:var(--card);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--sh3);z-index:60;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:all .3s var(--spring)}
+.bellpop.on{opacity:1;transform:none;pointer-events:auto}
+.bp-it{padding:0 14px;animation:bubIn .4s var(--spring) both;animation-delay:calc(var(--i) * 30ms)}.bp-it.new{background:color-mix(in srgb,var(--blue2) 6%,transparent)}
+.bp-all{display:block;width:100%;padding:12px;font-weight:700;font-size:13px;color:var(--blue);border-top:1px solid var(--line2)}
