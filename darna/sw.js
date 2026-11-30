@@ -1,8 +1,8 @@
 /* Darna service worker: keeps the three apps working offline. */
-const CACHE = 'darna-v8';
+const CACHE = 'darna-v10';
 const FILES = [
   './', 'index.html', 'app.html', 'web.html', 'admin.html', 'manifest.webmanifest',
-  'shared/core.css', 'shared/fx.js', 'shared/geo.js', 'shared/world.js', 'shared/weather.js', 'shared/seed.js', 'shared/domain.js', 'shared/store.js', 'shared/docs.js', 'shared/ui.js', 'shared/pages.js', 'shared/pages.css',
+  'shared/core.css', 'shared/fx.js', 'shared/geo.js', 'shared/world.js', 'shared/weather.js', 'shared/seed.js', 'shared/domain.js', 'shared/store.js', 'shared/docs.js', 'shared/ui.js', 'shared/icons3d.js', 'shared/pages.js', 'shared/pages.css',
   'app/app.css', 'app/app.js', 'web/web.css', 'web/web.js', 'admin/admin.css', 'admin/admin.js',
   'img/hero-door.jpg', 'img/ksar-flag.jpg', 'img/left-flowers.jpg', 'img/medina-patio.jpg', 'img/patio-big.jpg',
   'img/phone-sidi.jpg', 'img/phone-villa.jpg', 'img/sidi-house.jpg', 'img/villa-pool.jpg', 'img/icon-192.png', 'img/icon-512.png'

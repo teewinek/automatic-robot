@@ -87,6 +87,16 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - `sitemap.xml` et `robots.txt` sont générés (l’admin et l’API sont exclus). L’adresse du site se règle avec `DARNA_SITE=https://ton-domaine.tn npm run build:seo`.
 - Pour viser la première place sur Google, il faudra en plus : un vrai nom de domaine, déclarer le sitemap dans Google Search Console, une fiche Google Business, des avis réels, des liens depuis des sites tunisiens, et des versions en arabe et en anglais des pages.
 
+## Univers : Tout voir, Logements, Hôtels, Expériences, Services
+
+- En haut du site et de l’app, une barre avec des **icônes illustrées animées** (globe, maison, hôtel, montgolfière, cloche de service) permet de passer d’un univers à l’autre avec une transition animée.
+- **Hôtels** : hôtels de charme et maisons d’hôtes (type « Hôtel… », « Maison d’hôtes », « Chambre d’hôtes »).
+- **Services** (nouveau) : chef à domicile, transfert aéroport, photographe, hammam, ménage, voiture livrée. Réservables comme les expériences.
+- **Admin › Expériences & services** : ajouter, modifier (photo, prix, unité, durée, places par jour, hôte) et masquer chaque élément ; c’est visible tout de suite dans l’app et sur le site.
+- Site : grande barre de recherche Destination · Dates · Voyageurs, lumière qui suit la souris sur l’accueil, boutons « aimantés », transitions entre les pages.
+- App : changement d’univers animé avec vibration, bandeau par univers, fiche service avec prestataire vérifié.
+- Admin : menu repliable, notifications, transitions entre les sections.
+
 ## Trois pages séparées
 
 Il n’y a plus de page « suite » ni de barre pour passer d’une application à l’autre :

@@ -169,3 +169,13 @@ input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;curs
 .bellpop.on{opacity:1;transform:none;pointer-events:auto}
 .bp-it{padding:0 14px;animation:bubIn .4s var(--spring) both;animation-delay:calc(var(--i) * 30ms)}.bp-it.new{background:color-mix(in srgb,var(--blue2) 6%,transparent)}
 .bp-all{display:block;width:100%;padding:12px;font-weight:700;font-size:13px;color:var(--blue);border-top:1px solid var(--line2)}
+
+/* v10: catalogue of experiences and services */
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.xcat{border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:var(--card);transition:transform .4s var(--spring),box-shadow .3s,opacity .3s}
+.xcat:hover{transform:translateY(-4px);box-shadow:var(--sh2)}.xcat.off{opacity:.55}.xcat.off img{filter:grayscale(1)}
+.xcat-ph{position:relative;height:130px}.xcat-ph img{width:100%;height:100%;object-fit:cover}.xcat-ph .badge{position:absolute;left:10px;top:10px}
+.seg2x{display:flex;gap:10px}.kindopt{flex:1}.kindopt input{position:absolute;opacity:0}.kindopt span{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;border:2px solid var(--line2);font-weight:800;cursor:pointer;transition:all .3s var(--spring)}
+.kindopt input:checked+span{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,transparent);transform:scale(1.02)}
+::view-transition-old(root){animation:vtOut .2s ease both}::view-transition-new(root){animation:vtIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0;transform:translateY(10px)}}

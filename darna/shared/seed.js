@@ -1,6 +1,6 @@
 /* Darna — reference data and demo seed. Used by the browser (local mode) and by server/server.js. */
 (function (root) {
-  const KEY = 'darna.v6', VERSION = 6;
+  const KEY = 'darna.v7', VERSION = 7;
   const proj = (lon, lat) => [(lon - 5.5) * 83, (38.5 - lat) * 100];
   const CITIES = {
     'Tunis': [10.18, 36.80], 'Sidi Bou Saïd': [10.34, 36.87], 'La Marsa': [10.32, 36.88], 'Carthage': [10.33, 36.85], 'Bizerte': [9.87, 37.27],
@@ -38,6 +38,9 @@
       L(9, 'Studio Corniche, coucher de soleil', 'Studio Corniche', 'Sousse', 'Appartement', ['mer'], 150, 4.81, 88, 2, 1, 1, 'karim', ['hero-door', 'phone-sidi'], ['mer', 'wifi', 'clim', 'plage'], 'Nouveau', true),
       L(10, 'Dar Mahdia, terrasse sur le port', 'Dar Mahdia', 'Mahdia', 'Dar traditionnelle', ['mer', 'medina'], 230, 4.9, 59, 5, 2, 2, 'leila', ['sidi-house', 'medina-patio', 'phone-sidi'], ['mer', 'wifi', 'dej'], 'Calme', true),
       L(11, 'Chalet des Chênes, forêt de Kroumirie', 'Chalet des Chênes', 'Aïn Draham', 'Chalet', ['nature'], 160, 4.86, 33, 6, 3, 1, 'hedi', ['left-flowers', 'patio-big'], ['wifi', 'parking', 'bbq', 'chem', 'famille'], 'Nature', false),
+      L(21, 'Hôtel Dar Zitouna, patio au cœur de la médina', 'Hôtel Dar Zitouna', 'Tunis', 'Hôtel de charme', ['medina'], 210, 4.89, 141, 2, 1, 1, 'leila', ['medina-patio', 'patio-big', 'hero-door'], ['wifi', 'clim', 'dej', 'auto'], 'Hôtel', true),
+      L(22, 'Maison d’hôtes Les Jasmins, jardin et piscine', 'Les Jasmins', 'Hammamet', 'Maison d’hôtes', ['piscine', 'mer'], 260, 4.93, 98, 2, 1, 1, 'selma', ['villa-pool', 'left-flowers', 'phone-villa'], ['piscine', 'wifi', 'clim', 'dej', 'parking'], 'Maison d’hôtes', true),
+      L(23, 'Hôtel Bleu Corail, chambres face à la mer', 'Hôtel Bleu Corail', 'Djerba', 'Hôtel de charme', ['mer', 'iles'], 190, 4.84, 76, 3, 1, 1, 'moncef', ['phone-sidi', 'sidi-house', 'villa-pool'], ['mer', 'wifi', 'clim', 'dej'], 'Hôtel', true),
       L(12, 'Villa Corail, Cap Bon', 'Villa Corail', 'Kélibia', 'Villa entière', ['piscine', 'mer'], 340, 4.91, 46, 8, 4, 2, 'karim', ['villa-pool', 'hero-door', 'phone-villa'], ['piscine', 'mer', 'wifi', 'clim', 'parking'], 'Superhôte', true),
       L(13, 'Dar Kerkennah, maison de pêcheur', 'Dar Kerkennah', 'Kerkennah', 'Maison de pêcheur', ['iles', 'mer'], 140, 0, 0, 4, 2, 1, 'moncef', ['phone-sidi', 'sidi-house'], ['mer', 'wifi', 'plage'], 'Nouveau', true, 'pending'),
       L(14, 'Appartement Lac 2, vue sur le lac', 'Appart Lac 2', 'Tunis', 'Appartement', ['nature'], 200, 0, 0, 4, 2, 1, 'leila', ['hero-door', 'medina-patio'], ['wifi', 'clim', 'parking'], 'Nouveau', true, 'pending')
@@ -82,6 +85,12 @@
       { id: 3, t: 'Couscous en famille dans la palmeraie', city: 'Tozeur', dur: '4 h', p: 70, r: 4.98, n: 204, img: 'patio-big', host: 'moncef', cat: 'Cuisine', desc: 'Marché, préparation du couscous au poisson ou à l’agneau et déjeuner chez l’habitant.' },
       { id: 4, t: 'Chéchia et souks de la médina', city: 'Tunis', dur: '2 h', p: 60, r: 4.92, n: 176, img: 'medina-patio', host: 'leila', cat: 'Culture', desc: 'Visite des souks Ech-Chaouachia et rencontre avec l’un des derniers maîtres chaouachis.' },
       { id: 5, t: 'Kayak et snorkeling à Tabarka', city: 'Tabarka', dur: '3 h', p: 95, r: 4.88, n: 87, img: 'phone-sidi', host: 'hedi', cat: 'Mer', desc: 'Pagaie le long des Aiguilles et observe le corail rouge, matériel fourni.' },
+      { id: 101, kind: 'service', t: 'Chef à domicile · couscous du vendredi', city: 'Tunis', dur: '3 h', p: 140, unit: 'prestation', r: 4.97, n: 64, img: 'patio-big', host: 'leila', cat: 'Chef', desc: 'Une cuisinière vient chez toi avec le marché du jour : couscous, salade méchouia et makroudh pour 6 personnes.' },
+      { id: 102, kind: 'service', t: 'Transfert aéroport Tunis-Carthage', city: 'Tunis', dur: '45 min', p: 60, unit: 'trajet', r: 4.92, n: 310, img: 'hero-door', host: 'karim', cat: 'Transfert', desc: 'Chauffeur francophone, panneau à ton nom, eau fraîche et siège bébé sur demande. Prix fixe jusqu’à 4 personnes.' },
+      { id: 103, kind: 'service', t: 'Séance photo à Sidi Bou Saïd', city: 'Sidi Bou Saïd', dur: '1 h', p: 120, unit: 'séance', r: 4.98, n: 89, img: 'sidi-house', host: 'selma', cat: 'Photo', desc: '40 photos retouchées dans les ruelles bleues et blanches, livrées en 48 h.' },
+      { id: 104, kind: 'service', t: 'Hammam et massage traditionnel', city: 'Hammamet', dur: '1 h 30', p: 90, unit: 'personne', r: 4.9, n: 152, img: 'villa-pool', host: 'selma', cat: 'Bien-être', desc: 'Gommage au kassa, savon noir et massage à l’huile d’argan dans un hammam privé.' },
+      { id: 105, kind: 'service', t: 'Ménage et linge entre deux séjours', city: 'Djerba', dur: '2 h', p: 55, unit: 'passage', r: 4.86, n: 41, img: 'left-flowers', host: 'moncef', cat: 'Ménage', desc: 'Pour les hôtes : ménage complet, linge de lit et serviettes propres, photos de contrôle envoyées.' },
+      { id: 106, kind: 'service', t: 'Location de voiture livrée au logement', city: 'Djerba', dur: '1 jour', p: 95, unit: 'jour', r: 4.81, n: 120, img: 'phone-villa', host: 'moncef', cat: 'Voiture', desc: 'Citadine climatisée livrée et reprise au logement, assurance tous risques incluse.' },
       { id: 6, t: 'Coucher de soleil sur les toits de Sidi Bou Saïd', city: 'Sidi Bou Saïd', dur: '1 h 30', p: 45, r: 4.95, n: 260, img: 'sidi-house', host: 'selma', cat: 'Culture', desc: 'Balade photo dans les ruelles bleues et blanches, puis thé aux pignons sur une terrasse privée.' }
     ];
     const promos = [{ code: 'BIENVENUE10', type: 'pct', v: 10, uses: 142, active: true }, { code: 'ETE2027', type: 'fixed', v: 50, uses: 37, active: true }];

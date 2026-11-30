@@ -362,3 +362,24 @@ body>.toast{position:fixed;bottom:84px}
 .pm-gal button.on{border-color:var(--blue)}.pm-gal button:hover{transform:scale(1.04)}.pm-gal img{width:100%;height:100%;object-fit:cover}
 .pm.sorting{user-select:none}
 .ph-preview{position:relative;height:200px;border-radius:20px;overflow:hidden}.ph-preview img{width:100%;height:100%;object-fit:cover}.ph-preview .badge{position:absolute;left:12px;top:12px}
+/* ===== v10: illustrated section icons and the section bar (Tout voir, Logements, Hôtels, Expériences, Services) ===== */
+.i3d{display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgba(16,33,43,.18))}
+.i3d .i3-b{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s var(--spring)}
+.vt:hover .i3d .i3-b,.vt.on .i3d .i3-b{transform:translateY(-3px) scale(1.08)}
+.vt:hover .i3d .i3-sh{transform:scaleX(.8);transform-box:fill-box;transform-origin:center}
+.vt.on .i3-spin,.vt:hover .i3-spin{animation:i3spin 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes i3spin{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+.vt.on .i3-float,.vt:hover .i3-float{animation:i3float 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes i3float{50%{transform:translateY(-5px) rotate(-3deg)}}
+.vt:hover .i3-ding,.vt.on .i3-ding{animation:i3ding .9s var(--spring);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes i3ding{30%{transform:rotate(-10deg) translateY(-3px)}60%{transform:rotate(8deg)}}
+.i3-win{animation:i3win 2.8s ease-in-out infinite}@keyframes i3win{50%{fill:#fff7cc;opacity:.55}}
+.vt:hover .i3-leaf,.vt.on .i3-leaf{animation:i3leaf 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes i3leaf{50%{transform:rotate(6deg)}}
+.vt:hover .i3-flag,.vt.on .i3-flag{animation:i3leaf 1.2s ease-in-out infinite}
+.verts{display:flex;gap:6px;align-items:flex-end;position:relative}
+.vt{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 12px;font-weight:700;font-size:15px;color:var(--mute);transition:color .25s}
+.vt:hover,.vt.on{color:var(--ink)}
+.vt::after{content:'';position:absolute;left:12px;right:12px;bottom:2px;height:3px;border-radius:3px;background:var(--ink);transform:scaleX(0);transition:transform .45s var(--spring)}
+.vt.on::after{transform:scaleX(1)}
+.vt .new{position:absolute;top:0;right:0;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:999px;background:var(--blue);color:#fff;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.i3d *{animation:none!important}}

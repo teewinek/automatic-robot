@@ -73,8 +73,11 @@
       const act = S.bookings.filter(b => b.status !== 'cancelled'); const gmv = act.reduce((a, b) => a + b.total, 0) + S.expBookings.filter(b => b.status !== 'cancelled').reduce((a, b) => a + b.total, 0);
       return { gmv, bookings: S.bookings.length, active: S.listings.filter(l => l.status === 'active').length, pending: S.listings.filter(l => l.status === 'pending').length, kyc: S.users.filter(u => u.kyc === 'pending').length, disputes: S.disputes.filter(d => d.status === 'open').length, revenue: Math.round(gmv * (S.settings.serviceFee + S.settings.hostFee) / 100), cancel: S.bookings.filter(b => b.status === 'cancelled').length / Math.max(1, S.bookings.length) * 100 };
     },
-    exps() { return S.exps.map(e => ({ ...e, photo: I(e.img), hostObj: HOSTS[e.host], xy: proj(...CITIES[e.city]) })); },
-    exp(id) { return Store.exps().find(e => e.id === +id); },
+    exps(kind, all) { return S.exps.filter(e => (all || e.active !== false) && (!kind || (kind === 'service' ? e.kind === 'service' : e.kind !== 'service'))).map(e => ({ ...e, photo: e.img && e.img.includes('/') ? Store.fileUrl(e.img) : I(e.img), hostObj: HOSTS[e.host], xy: proj(...CITIES[e.city]) })); },
+    isHotel: (l) => /Hôtel|hôtes/i.test(l.type || ''),
+    saveExp: (e) => run('saveExp', { e }, { optimistic: false }),
+    toggleExp: (id) => run('toggleExp', { id }, { optimistic: false }),
+    exp(id) { return Store.exps(null, true).find(e => e.id === +id); },
     myExps() { return S.expBookings.filter(b => b.guest === S.me); },
     /* writes: the return value is the action result when it runs synchronously (local mode) */
     toggleFav(id) { const on = !S.favs.includes(+id); sync(run('toggleFav', { id })); return on; },

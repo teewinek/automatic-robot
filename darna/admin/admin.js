@@ -5,6 +5,7 @@
   const St = Store, S = () => St.s;
   let collapsed = false, seenAt = 0; try { collapsed = localStorage.getItem('darna.admin.rail') === '1'; seenAt = +localStorage.getItem('darna.admin.seen') || 0; } catch (e) { }
   const newCount = () => S().activity.filter(x => x.at > seenAt).length;
+  let xf = 'all';
   let reqF = 'new', reqK = 'all', reqSel = null;
   let root, sec = 'dash', sel = null, lf = 'todo', lq = '', bf = 'all', bq = '', thSel = null, dSel = null, uSel = null, uTab = 'profil', uf = 'all', uq = '', liveF = 'all', livePaused = false, payF = 'all', anaK = 0, cmsTab = 'popup', setTab = 'brand', msgF = 'all';
 
@@ -14,11 +15,11 @@
   const KST = { ok: ['ok', 'Vérifié'], pending: ['wait', 'À vérifier'], review: ['info', 'En examen'], info: ['wait', 'Docs demandés'], ko: ['ko', 'Refusé'], none: ['info', 'Non envoyé'] };
   const st = ([k, t]) => `<span class="st st-${k}">${t}</span>`;
   const supportThreads = () => S().threads.filter(t => t.with === 'support');
-  const ROLES = { dash: [], live: [], ana: [], list: ['moderation'], users: ['moderation', 'support'], user: ['moderation', 'support'], book: ['support', 'finance'], exp: ['support', 'finance'], pay: ['finance'], disp: ['support'], msg: ['support'], req: ['support', 'moderation'], promo: ['editeur'], cms: ['editeur'], set: ['finance', 'editeur'], audit: [] };
+  const ROLES = { dash: [], live: [], ana: [], list: ['moderation'], users: ['moderation', 'support'], user: ['moderation', 'support'], book: ['support', 'finance'], exp: ['support', 'finance', 'editeur', 'moderation'], pay: ['finance'], disp: ['support'], msg: ['support'], req: ['support', 'moderation'], promo: ['editeur'], cms: ['editeur'], set: ['finance', 'editeur'], audit: [] };
   const allowed = (k) => St.mode === 'local' || (St.me && (St.me.role === 'admin' || ['dash', 'live', 'ana'].includes(k) || (ROLES[k] || []).includes(St.me.role)));
   const MENU = () => {
     const k = St.kpis(), un = supportThreads().reduce((a, t) => a + (t.adminUnread || 0), 0), toMod = S().listings.filter(l => ['pending', 'review'].includes(l.status)).length, kyc = S().users.filter(u => ['pending', 'review'].includes(u.kyc)).length;
-    return [['g', 'Pilotage'], ['dash', 'grid', 'Tableau de bord'], ['live', 'activity', 'Activité en direct'], ['ana', 'chart', 'Analytique & carte'], ['g', 'Opérations'], ['list', 'home', 'Annonces', toMod], ['users', 'users', 'Utilisateurs & KYC', kyc], ['book', 'calendar', 'Réservations', S().bookings.filter(b => b.status === 'pending').length], ['exp', 'star', 'Expériences'], ['pay', 'cash', 'Paiements & versements'], ['disp', 'flag', 'Litiges', k.disputes], ['msg', 'chat', 'Support client', un], ['req', 'file', 'Demandes', (S().requests || []).filter(r => r.status === 'new').length], ['g', 'Croissance'], ['promo', 'tag', 'Codes promo'], ['cms', 'image', 'Contenu & popup'], ['g', 'Système'], ['set', 'settings', 'Paramètres'], ['audit', 'file', 'Journal d’audit']]
+    return [['g', 'Pilotage'], ['dash', 'grid', 'Tableau de bord'], ['live', 'activity', 'Activité en direct'], ['ana', 'chart', 'Analytique & carte'], ['g', 'Opérations'], ['list', 'home', 'Annonces', toMod], ['users', 'users', 'Utilisateurs & KYC', kyc], ['book', 'calendar', 'Réservations', S().bookings.filter(b => b.status === 'pending').length], ['exp', 'star', 'Expériences & services'], ['pay', 'cash', 'Paiements & versements'], ['disp', 'flag', 'Litiges', k.disputes], ['msg', 'chat', 'Support client', un], ['req', 'file', 'Demandes', (S().requests || []).filter(r => r.status === 'new').length], ['g', 'Croissance'], ['promo', 'tag', 'Codes promo'], ['cms', 'image', 'Contenu & popup'], ['g', 'Système'], ['set', 'settings', 'Paramètres'], ['audit', 'file', 'Journal d’audit']]
       .filter(m => m[0] === 'g' || allowed(m[0])).filter((m, i, arr) => m[0] !== 'g' || (arr[i + 1] && arr[i + 1][0] !== 'g'));
   };
 
@@ -117,10 +118,12 @@
     },
     exp() {
       const X = S().expBookings, ok = X.filter(b => b.status !== 'cancelled');
-      return `${head('Expériences', 'Activités réservées depuis l’app et le site')}
+      return `${head('Expériences & services', 'Réservations et catalogue, visibles tout de suite dans l’app et sur le site')}
         <div class="kpis">${kpi('Réservations', X.length, '', 1, 'calendar', 'var(--blue)')}${kpi('Participants', ok.reduce((a, b) => a + b.people, 0), '', 1, 'users', 'var(--green)')}${kpi('Volume', ok.reduce((a, b) => a + b.total, 0), '', 1, 'cash', 'var(--orange)', ' DT')}${kpi('Catalogue', S().exps.length, '', 1, 'star', 'var(--sahara)')}</div>
         <div class="prow"><div class="panel rv tbl" style="flex:1.6 1 520px"><table><thead><tr><th>Code</th><th>Voyageur</th><th>Expérience</th><th>Date</th><th>Pers.</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody>${X.map(b => { const e = St.exp(b.eid); return `<tr><td><b>${b.code}</b></td><td>${who(b.guest)}</td><td><div class="row g10"><div class="thumb"><img src="${e.photo}" alt=""></div><b class="s13">${esc(e.t.slice(0, 30))}${e.t.length > 30 ? '…' : ''}</b></div></td><td class="s13">${dshort(b.date)}</td><td>${b.people}</td><td><b>${fmt(b.total)} DT</b></td><td>${b.status === 'cancelled' ? st(['ko', 'Annulée']) : st(['ok', 'Confirmée'])}</td><td>${b.status !== 'cancelled' ? `<button class="btn btn-l btn-sm" data-xc="${b.code}">Annuler</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
-        <div class="panel col g10 rv"><b class="s16">Catalogue</b>${St.exps().map(e => `<div class="row g10"><div class="thumb"><img src="${e.photo}" alt=""></div><div class="col f1"><b class="s13">${esc(e.t)}</b><span class="muted s12">${esc(e.city)} · ${e.dur} · ${e.p} DT · ${e.r} ★</span></div></div>`).join('')}</div></div>`;
+        </div>
+        <div class="panel rv"><div class="row sb wrap g10" style="margin-bottom:14px"><div class="row g12">${I3D.svg('exps', 46)}${I3D.svg('services', 46)}<div class="col"><b class="s18">Catalogue</b><span class="muted s13">Visible tout de suite dans l’app et sur le site</span></div></div><div class="row g8 wrap">${chips([['all', 'Tout', S().exps.length], ['exp', 'Expériences', S().exps.filter(e => e.kind !== 'service').length], ['service', 'Services', S().exps.filter(e => e.kind === 'service').length]], xf, 'xf')}<button class="btn btn-b btn-sm" data-a="xnew">${ic('plus', 15)} Ajouter</button></div></div>
+          <div class="xgrid">${St.exps(xf === 'all' ? null : xf, true).map((e, i) => `<div class="xcat rv ${e.active === false ? 'off' : ''}" style="--d:${i * 40}ms"><div class="xcat-ph"><img src="${e.photo}" alt=""><span class="badge">${e.kind === 'service' ? 'Service' : 'Expérience'} · ${esc(e.cat)}</span></div><div class="col g4" style="padding:12px"><b class="s14">${esc(e.t)}</b><span class="muted s12">${esc(e.city)} · ${e.dur} · ${fmt(e.p)} DT / ${esc(e.unit || 'pers.')}</span><div class="row sb" style="margin-top:6px"><span class="row g6 s12 b">${e.active === false ? 'Masqué' : 'En ligne'} <button class="sw ${e.active === false ? '' : 'on'}" data-xt="${e.id}" aria-label="En ligne"></button></span><button class="btn btn-l btn-sm" data-xe="${e.id}">${ic('edit', 14)} Modifier</button></div></div></div>`).join('')}</div></div>`;
     },
     pay() {
       const Lg = S().ledger || [], sum = (t) => Lg.filter(x => x.type === t).reduce((a, x) => a + x.amount, 0), cap = sum('capture') + sum('complément'), refd = -sum('remboursement'), paid = -sum('versement');
@@ -397,6 +400,22 @@
   }
   function closeDrawer() { $('#drawer')?.classList.remove('on'); $('#scrim')?.classList.remove('on'); }
   function modal(html, w = 640) { let m = $('#amodal'); if (!m) { m = document.createElement('div'); m.id = 'amodal'; m.className = 'modal'; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }); } m.innerHTML = `<div class="mbox" style="max-width:${w}px">${html}</div>`; requestAnimationFrame(() => m.classList.add('on')); return m; }
+  function expModal(e) {
+    let img = e.img || 'hero-door';
+    const m = modal(`<div class="row sb"><b class="s20">${e.id ? 'Modifier' : 'Ajouter au catalogue'}</b><button class="icon-btn flat" data-close aria-label="Fermer">${ic('x', 18)}</button></div>
+      <form id="xef" class="col g12" style="margin-top:14px"><div class="seg2x">${[['exp', 'Expérience'], ['service', 'Service']].map(([k, n]) => `<label class="kindopt"><input type="radio" name="kind" value="${k}" ${(e.kind || 'exp') === k ? 'checked' : ''}><span>${I3D.svg(k === 'exp' ? 'exps' : 'services', 36)} ${n}</span></label>`).join('')}</div>
+      <div class="fld"><label for="xe-t">Titre</label><input id="xe-t" maxlength="90" required value="${esc(e.t || '')}"></div>
+      <div class="row g10 wrap"><div class="fld f1"><label for="xe-city">Ville</label><select id="xe-city">${Object.keys(St.CITIES).sort().map(c => `<option ${e.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="fld f1"><label for="xe-cat">Catégorie</label><input id="xe-cat" maxlength="24" value="${esc(e.cat || '')}" placeholder="Cuisine, Transfert…"></div></div>
+      <div class="row g10 wrap"><div class="fld" style="flex:1 1 110px"><label for="xe-p">Prix (DT)</label><input id="xe-p" type="number" min="5" max="5000" value="${e.p || 60}"></div><div class="fld" style="flex:1 1 110px"><label for="xe-unit">Par</label><input id="xe-unit" maxlength="20" value="${esc(e.unit || (e.kind === 'service' ? 'prestation' : 'pers.'))}"></div><div class="fld" style="flex:1 1 110px"><label for="xe-dur">Durée</label><input id="xe-dur" maxlength="20" value="${esc(e.dur || '2 h')}"></div><div class="fld" style="flex:1 1 110px"><label for="xe-cap">Places / jour</label><input id="xe-cap" type="number" min="1" max="50" value="${e.cap || 12}"></div></div>
+      <div class="fld"><label for="xe-desc">Description</label><textarea id="xe-desc" rows="3" maxlength="600">${esc(e.desc || '')}</textarea></div>
+      <div class="fld"><label for="xe-host">Hôte ou prestataire</label><select id="xe-host">${Object.entries(St.HOSTS).map(([k, h]) => `<option value="${k}" ${e.host === k ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></div>
+      <b class="s14">Photo</b><div class="media-pick" id="xe-ph">${St.PHOTOS.map(ph => `<button type="button" class="mp ${img === ph ? 'on' : ''}" data-ximg="${ph}"><img src="img/${ph}.jpg" alt=""></button>`).join('')}<label class="mp up">${ic('download', 20)}<span class="s12">Envoyer</span><input type="file" id="xe-up" accept="image/jpeg,image/png,image/webp" hidden></label></div>
+      <button class="btn btn-b">${e.id ? 'Enregistrer' : 'Ajouter au catalogue'}</button></form>`, 720);
+    $('#xe-ph', m).onclick = (ev) => { const b = ev.target.closest('[data-ximg]'); if (!b) return; img = b.dataset.ximg; $$('#xe-ph .mp', m).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#xe-up', m).onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { const r = await St.upload(f, { public: true }); img = r.ref; $$('#xe-ph .mp', m).forEach(x => x.classList.remove('on')); toast('Photo prête', 'image'); } catch (er) { toast(esc(er.message), 'alert'); } };
+    $('#xef', m).onsubmit = (ev) => { ev.preventDefault(); const v = { id: e.id, kind: (m.querySelector('input[name=kind]:checked') || {}).value, t: $('#xe-t', m).value, city: $('#xe-city', m).value, cat: $('#xe-cat', m).value, p: +$('#xe-p', m).value, unit: $('#xe-unit', m).value, dur: $('#xe-dur', m).value, cap: +$('#xe-cap', m).value, desc: $('#xe-desc', m).value, host: $('#xe-host', m).value, img, active: e.active !== false };
+      St.saveExp(v).then(() => { m.classList.remove('on'); render(true); toast(e.id ? 'Catalogue mis à jour' : 'Ajouté · visible dans l’app et sur le site', 'check'); if (!e.id) petals(document.body, 14); }).catch(() => { }); };
+  }
   function editListingModal(l) {
     if (!l) return; let photos = [...(l.photos || [])]; const am = new Set(l.am || []);
     const m = modal(`<div class="row sb"><b class="s20">Éditer l’annonce</b><button class="icon-btn flat" data-close aria-label="Fermer">${ic('x', 18)}</button></div><form id="lef" class="col g12" style="margin-top:14px"><div class="fld"><label for="le-t">Titre</label><input id="le-t" maxlength="80" value="${esc(l.t)}"></div><div class="row g10 wrap"><div class="fld f1"><label for="le-short">Nom court</label><input id="le-short" maxlength="28" value="${esc(l.short)}"></div><div class="fld f1"><label for="le-type">Type</label><input id="le-type" value="${esc(l.type)}"></div><div class="fld f1"><label for="le-city">Ville</label><select id="le-city">${Object.keys(St.CITIES).sort().map(c => `<option ${l.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
@@ -437,7 +456,7 @@
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdk(); } if (e.key === 'Escape') { closeDrawer(); $('#amodal')?.classList.remove('on'); } });
     document.addEventListener('click', (e) => {
       if (!root.isConnected) return; if (!e.target.closest('#bellpop,[data-a=bell]')) $('#bellpop', root)?.classList.remove('on');
-      const g = e.target.closest('[data-go]'); if (g) { sec = g.dataset.go; render(); window.scrollTo({ top: 0 }); return; }
+      const g = e.target.closest('[data-go]'); if (g) { sec = g.dataset.go; const fn = () => { render(); window.scrollTo({ top: 0 }); }; if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(fn); else fn(); return; }
       const us = e.target.closest('[data-user]'); if (us) { closeDrawer(); return openUser(us.dataset.user); }
       const gol = e.target.closest('[data-gol]'); if (gol) { sec = 'list'; lf = 'all'; sel = +gol.dataset.gol; render(); return; }
       const god = e.target.closest('[data-god]'); if (god) { sec = 'disp'; dSel = god.dataset.god; render(); return; }
@@ -456,6 +475,9 @@
       const out = e.target.closest('[data-out]'); if (out) { $$('[data-out]', root).forEach(x => x.classList.toggle('on', x === out)); const b0 = S().bookings.find(x => x.code === (S().disputes.find(y => y.id === dSel) || {}).code); const r = $('#drf', root); if (r && b0) { r.value = /total/.test(out.dataset.out) ? b0.total : /rejetée|Résolu/.test(out.dataset.out) ? 0 : r.value; $('#drfv', root).textContent = fmt(+r.value) + ' DT'; } return; }
       const rq = e.target.closest('[data-rq]'); if (rq) { reqSel = rq.dataset.rq; render(true); return; }
       const rqs = e.target.closest('[data-rqs]'); if (rqs) { St.requestUpdate(reqSel, rqs.dataset.rqs).then(() => { render(true); toast(rqs.dataset.rqs === 'done' ? 'Demande traitée' : 'Statut mis à jour', 'check'); }).catch(() => { }); return; }
+      if (fl('xf', v => xf = v)) return;
+      const xt = e.target.closest('[data-xt]'); if (xt) { St.toggleExp(+xt.dataset.xt).then(r => { render(true); toast(r.on ? 'Remis en ligne dans l’app et sur le site' : 'Masqué de l’app et du site', 'check'); }).catch(() => { }); return; }
+      const xe = e.target.closest('[data-xe]'); if (xe) return expModal(St.exp(+xe.dataset.xe));
       if (fl('rqf', v => { reqF = v; reqSel = null; })) return;
       const th = e.target.closest('[data-th]'); if (th) { thSel = th.dataset.th; render(true); return; }
       const ts = e.target.closest('[data-ts]'); if (ts) { St.threadStatus(thSel, ts.dataset.ts); setTimeout(() => render(true), 150); toast('Conversation marquée résolue', 'check'); return; }
@@ -465,6 +487,7 @@
       const ft = e.target.closest('[data-feat]'); if (ft) { const f = { ...S().settings.features }; f[ft.dataset.feat] = f[ft.dataset.feat] === false; St.setting('features', f); ft.classList.toggle('on', f[ft.dataset.feat]); toast(`${f[ft.dataset.feat] ? 'Activée' : 'Désactivée'} sur l’app et le site`, 'grid'); return; }
       const a = e.target.closest('[data-a]'); if (!a) return; const act = a.dataset.a;
       if (act === 'cmdk') cmdk();
+      if (act === 'xnew') expModal({ kind: xf === 'service' ? 'service' : 'exp', city: 'Tunis', p: 60, dur: '2 h', img: 'hero-door', active: true });
       if (act === 'rail') { collapsed = !collapsed; try { localStorage.setItem('darna.admin.rail', collapsed ? '1' : ''); } catch (er) { } $('.adm', root).classList.toggle('rail', collapsed); }
       if (act === 'bell') { const bp = $('#bellpop', root); const on = !bp.classList.contains('on'); if (on) { bp.innerHTML = `<div class="row sb" style="padding:12px 14px 6px"><b class="s15">Notifications</b><span class="muted s12">${newCount()} nouvelle(s)</span></div>${S().activity.slice(0, 9).map((x, i) => `<div class="bp-it ${x.at > seenAt ? 'new' : ''}" style="--i:${i}">${feedItem(x, i)}</div>`).join('')}<button class="bp-all" data-go="live">Toute l’activité ›</button>`; seenAt = Date.now(); try { localStorage.setItem('darna.admin.seen', seenAt); } catch (er) { } } bp.classList.toggle('on', on); return; }
       if (act === 'dclose2') closeDrawer();
