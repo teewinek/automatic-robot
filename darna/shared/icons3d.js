@@ -22,13 +22,19 @@
       <g class="i3-spin"><circle cx="32" cy="27" r="15" fill="url(#i3-sea)"/><path d="M22 18c4-3 8-2 9 1s-2 5-5 5-3 4-6 4-3-6 2-10zM34 30c3-2 8-1 9 2s-1 6-4 7-6 0-6-3 0-4 1-6zM37 14c3 0 6 2 5 4s-4 1-6 0-2-4 1-4z" fill="url(#i3-land)"/></g>
       <ellipse cx="26" cy="20" rx="5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 26 20)"/>
       <g class="i3-orbit"><ellipse cx="32" cy="27" rx="21" ry="7" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 2.5" opacity=".7" transform="rotate(-18 32 27)"/><g class="i3-plane"><path d="M52 22l-6 1.6-2.6-3-1.2.3 1.4 3.4-3.5.9-1.4-1.4-.9.2.9 2.2-.4 1.6 1.6-1.1 2.4-.4 1.1 2.1.9-.2-.3-2.1 3.4-.9 2 3.1 1.2-.3-.7-3.9 4.6-1.8c1-.4 1.3-1.4.9-1.9-.4-.4-1.6-.4-2.6.1z" fill="#fff" stroke="#0b4f8a" stroke-width=".6"/></g></g></g>`,
-    stays: () => `${shadow(32, 20)}<g class="i3-b"><path d="M14 32 32 18l18 14v22H14z" fill="url(#i3-wall)"/><path d="M50 32v22h4V35z" fill="url(#i3-wall2)"/><rect x="40" y="17" width="5" height="10" fill="#9e3214"/><g class="i3-smoke"><circle cx="42.5" cy="13" r="2.4" fill="#e6edf3"/><circle cx="44.5" cy="8" r="3" fill="#eef3f7"/><circle cx="42" cy="3" r="3.4" fill="#f5f8fb"/></g><path d="M9 33 32 14l23 19-3 3-20-16-20 16z" fill="url(#i3-roof)"/><path d="M32 14l23 19-3 3" fill="#9e3214" opacity=".35"/>
-      <path d="M27 54V42a5 5 0 0 1 10 0v12z" fill="url(#i3-blue)"/><circle cx="35" cy="48" r=".9" fill="#ffe08a"/><rect class="i3-lamp" x="18" y="37" width="6" height="7" rx="1.2" fill="#8fd3ff" stroke="#0b5fa5" stroke-width="1"/><rect class="i3-lamp" x="40" y="37" width="6" height="7" rx="1.2" fill="#8fd3ff" stroke="#0b5fa5" stroke-width="1" style="animation-delay:.3s"/>
-      <g class="i3-leaf"><circle cx="52" cy="22" r="6" fill="url(#i3-land)"/><circle cx="56" cy="27" r="4.5" fill="#4f9a3a"/><rect x="51.2" y="27" width="1.6" height="8" fill="#7a4a20"/></g></g>`,
-    hotels: () => `${shadow(32, 18)}<g class="i3-b"><rect x="17" y="12" width="26" height="42" rx="2" fill="url(#i3-blue)"/><rect x="43" y="16" width="5" height="38" fill="#0a3f6e"/>
-      ${[0, 1, 2, 3].map(r => [0, 1, 2].map(c => `<rect class="i3-win" style="animation-delay:${(r * 3 + c) * .23}s" x="${20 + c * 7.5}" y="${17 + r * 8}" width="5" height="5" rx="1" fill="#ffe08a"/>`).join('')).join('')}
-      <rect x="27" y="47" width="7" height="7" rx="1" fill="#0a2f50"/><rect x="21" y="8" width="18" height="6" rx="2" fill="url(#i3-roof)"/><text x="30" y="12.8" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff" font-family="Arial">HÔTEL</text>
-      <g class="i3-stars">${[0, 1, 2, 3, 4].map(i => `<path style="animation-delay:${i * .08}s" d="M${21 + i * 4.5} 4.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="#F2B33D"/>`).join('')}</g><g class="i3-flag"><rect x="39.5" y="2" width="1" height="7" fill="#555"/><path d="M40.5 2h6l-1.5 2 1.5 2h-6z" fill="#e8475b"/></g></g>`,
+    stays: () => `${shadow(32, 21)}<g class="i3-b"><path d="M11 30h30v24H11z" fill="url(#i3-wall)"/><path d="M41 30h8v24h-8z" fill="url(#i3-wall2)"/><path d="M9 29h34v3H9z" fill="#e9e2d4"/><path d="M41 29h9v3h-9z" fill="#cfc3ac"/>
+      <path class="i3-dome" d="M20 29a8 8 0 0 1 16 0z" fill="url(#i3-blue)"/><rect x="27.3" y="17.5" width="1.4" height="4" fill="#0b5fa5"/><circle cx="28" cy="17" r="1.2" fill="#F2B33D"/>
+      <path d="M22.5 54V44a4.5 4.5 0 0 1 9 0v10z" fill="url(#i3-blue)"/><g fill="#10212B">${[0, 1, 2].map(r => [0, 1].map(c => `<circle cx="${25.3 + c * 3.4}" cy="${46 + r * 3}" r=".45"/>`).join('')).join('')}</g>
+      <path class="i3-lamp" d="M14 44v-5a3 3 0 0 1 6 0v5z" fill="#8fd3ff" stroke="#0b5fa5" stroke-width="1.1"/><path d="M14 41h6M17 36v8" stroke="#0b5fa5" stroke-width=".8"/>
+      <path class="i3-lamp" style="animation-delay:.3s" d="M34 44v-5a3 3 0 0 1 6 0v5z" fill="#8fd3ff" stroke="#0b5fa5" stroke-width="1.1"/><path d="M34 41h6M37 36v8" stroke="#0b5fa5" stroke-width=".8"/>
+      <g class="i3-leaf"><circle cx="45" cy="33" r="4" fill="#e0607e"/><circle cx="49" cy="37" r="3.2" fill="#f07f9e"/><circle cx="44" cy="38.5" r="2.6" fill="#c84466"/><path d="M45 37c0 6 1 11 0 17" stroke="#4f9a3a" stroke-width="1.2" fill="none"/></g>
+      <g class="i3-petals">${[0, 1, 2].map(k => `<circle cx="${44 + k * 2}" cy="36" r="1" fill="#f07f9e" style="animation-delay:${k * .5}s"/>`).join('')}</g></g>`,
+    hotels: () => `${shadow(32, 20)}<g class="i3-b"><path d="M10 22h44v32H10z" fill="url(#i3-wall)"/><path d="M8 20h48v3H8z" fill="#e2d8c6"/>
+      <path class="i3-dome" d="M24 20a8 8 0 0 1 16 0z" fill="url(#i3-gold)"/><path d="M32 8v4" stroke="#b9781a" stroke-width="1.2"/><g class="i3-flag"><path d="M32 6h5l-1.2 1.6L37 9.2h-5z" fill="#e8475b"/></g>
+      ${[0, 1, 2, 3].map(c => `<path class="i3-win" style="animation-delay:${c * .3}s" d="M${14 + c * 10} 34v-4a3 3 0 0 1 6 0v4z" fill="#ffe08a" stroke="#0b5fa5" stroke-width=".9"/>`).join('')}
+      ${[0, 1, 2, 3, 4].map(c => `<path d="M${11 + c * 9} 54V46a4.5 4.5 0 0 1 9 0v8" fill="${c === 2 ? 'url(#i3-blue)' : '#f4efe6'}" stroke="#c5b79c" stroke-width="1"/>`).join('')}
+      <rect x="10" y="38" width="44" height="2" fill="#0b5fa5" opacity=".85"/>
+      <g class="i3-stars">${[0, 1, 2, 3, 4].map(i => `<path style="animation-delay:${i * .08}s" d="M${21 + i * 5.5} 3.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="#F2B33D"/>`).join('')}</g></g>`,
     exps: () => `${shadow(32, 10)}<g class="i3-clouds"><path d="M2 34h12a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9-1.5A3.5 3.5 0 0 0 2 34z" fill="#fff" stroke="#c9d6e2" stroke-width=".8"/><path d="M46 20h14a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10-1.7A4 4 0 0 0 46 20z" fill="#fff" stroke="#c9d6e2" stroke-width=".8"/></g><g class="i3-b i3-float"><path d="M32 6c-11 0-18 8-18 17 0 8 7 13 12 18h12c5-5 12-10 12-18 0-9-7-17-18-17z" fill="url(#i3-bal)"/><path d="M32 6c-4 0-7 8-7 17 0 8 3 13 4 18h6c1-5 4-10 4-18 0-9-3-17-7-17z" fill="url(#i3-bal2)"/>
       <path d="M32 6c-1.5 0-2.5 8-2.5 17s1 13 1.4 18h2.2c.4-5 1.4-9 1.4-18S33.5 6 32 6z" fill="#fff" opacity=".9"/><ellipse cx="24" cy="15" rx="3" ry="5" fill="#fff" opacity=".35" transform="rotate(20 24 15)"/>
       <path d="M26 41l2 7M38 41l-2 7" stroke="#7a4a20" stroke-width="1"/><rect x="27" y="47" width="10" height="7" rx="1.6" fill="url(#i3-wood)"/></g>`,
@@ -58,8 +64,13 @@
   function blob(bar) {
     if (!bar) return; let b = bar.querySelector('.vblob'); if (!b) { b = document.createElement('i'); b.className = 'vblob'; bar.prepend(b); }
     const on = bar.querySelector('.vt.on'); if (!on) { b.style.opacity = 0; return; }
-    const r = on.getBoundingClientRect(), pr = bar.getBoundingClientRect();
-    b.style.opacity = 1; b.style.width = r.width + 'px'; b.style.height = r.height + 'px'; b.style.transform = `translate(${r.left - pr.left + bar.scrollLeft}px,${r.top - pr.top}px)`;
+    const pr = bar.getBoundingClientRect(), r = on.getBoundingClientRect(), to = { x: r.left - pr.left + bar.scrollLeft, y: r.top - pr.top, w: r.width, h: r.height }, from = bar._isl;
+    b.style.opacity = 1; b.style.width = to.w + 'px'; b.style.height = to.h + 'px'; b.style.transform = `translate(${to.x}px,${to.y}px)`;
+    if (from && (from.x !== to.x) && b.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const L = Math.min(from.x, to.x), W = Math.max(from.x + from.w, to.x + to.w) - L;
+      b.animate([{ transform: `translate(${from.x}px,${from.y}px)`, width: from.w + 'px', borderRadius: '18px' }, { transform: `translate(${L}px,${to.y + 3}px) scaleY(.86)`, width: W + 'px', borderRadius: '999px', offset: .45 }, { transform: `translate(${to.x}px,${to.y}px)`, width: to.w + 'px', borderRadius: '18px' }], { duration: 620, easing: 'cubic-bezier(.3,1.2,.4,1)' });
+    }
+    bar._isl = to;
   }
   root.I3D = { press, blob, ding, svg: (k, s) => { if (typeof document !== 'undefined') ensureDefs(); defs = true; return svg(k, s); }, LABEL, KEYS: Object.keys(LABEL) };
 })(typeof window !== 'undefined' ? window : globalThis);

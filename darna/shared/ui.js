@@ -124,6 +124,47 @@
     draw();
     return { get photos() { return [...photos]; }, set(p) { photos = [...p]; draw(); } };
   }
+  /* ---------- Airbnb-style listing blocks: guest favourite, ratings by category, things to know ---------- */
+  const CAT_L = { proprete: ['Propreté', 'sparkle'], exactitude: ['Exactitude', 'check'], arrivee: ['Arrivée', 'key'], communication: ['Communication', 'chat'], emplacement: ['Emplacement', 'pin'], qualite: ['Qualité-prix', 'tag'] };
+  const isFavGuest = (l) => (l.r || 0) >= 4.9 && (l.n || 0) >= 50;
+  function reviewBlock(l, reviews) {
+    const R0 = (reviews || []).filter(r => r.status !== 'hidden'), cats = Object.keys(CAT_L).map(k => { const v = R0.filter(r => r.cats && r.cats[k]).map(r => r.cats[k]); return [k, v.length ? v.reduce((a, b) => a + b, 0) / v.length : null]; }).filter(x => x[1] != null);
+    const dist = [5, 4, 3, 2, 1].map(n => [n, R0.filter(r => Math.round(r.r) === n).length]), max = Math.max(1, ...dist.map(d => d[1]));
+    const head = isFavGuest(l) ? `<div class="gfav"><span class="gf-l">${laurel()}</span><div class="gf-c"><b>${String(l.r).replace('.', ',')}</b></div><span class="gf-l r">${laurel()}</span><div class="gf-t"><b>Coup de cœur voyageurs</b><span>Un des logements préférés des voyageurs sur Darna, d’après les notes, les avis et la fiabilité.</span></div></div>`
+      : `<b class="s20">${ic('star', 18)} ${l.r ? String(l.r).replace('.', ',') + ' · ' + l.n + ' avis' : 'Pas encore d’avis'}</b>`;
+    return `<div class="revblock">${head}${cats.length ? `<div class="rcats"><div class="rdist"><b class="s13">Note globale</b>${dist.map(([n, c]) => `<div class="rd-r"><span>${n}</span><i><em style="--w:${c / max * 100}%"></em></i></div>`).join('')}</div>${cats.map(([k, v], i) => `<div class="rc" style="--d:${i * 70}ms"><span class="s13">${CAT_L[k][0]}</span><b class="s18">${v.toFixed(1).replace('.', ',')}</b>${ic(CAT_L[k][1], 26)}</div>`).join('')}</div>` : ''}</div>`;
+  }
+  function laurel() { return `<svg viewBox="0 0 24 40" width="26" height="44" aria-hidden="true"><path d="M18 38C8 32 4 22 6 8" fill="none" stroke="currentColor" stroke-width="2"/>${[0, 1, 2, 3, 4].map(i => `<ellipse cx="${7 + i * .6}" cy="${10 + i * 6}" rx="4.2" ry="2" transform="rotate(${-50 + i * 8} ${7 + i * .6} ${10 + i * 6})" fill="currentColor" style="animation-delay:${i * .08}s"/>`).join('')}</svg>`; }
+  function thingsToKnow(l, start) {
+    const S = St(), days = (S.s.settings.booking || {}).freeCancelDays ?? 5, d = new Date(start || S.day(14)); d.setDate(d.getDate() - days);
+    const free = d > new Date() ? `Annulation gratuite avant le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : 'Cette réservation n’est plus remboursable intégralement.';
+    const col = (i, t, items, link) => `<div class="tk"><span class="tk-i">${ic(i, 22)}</span><b class="s16">${t}</b>${items.map(x => `<span class="s14 muted">${esc(x)}</span>`).join('')}${link ? `<a class="s14 b u" href="${link[1]}">${link[0]} ›</a>` : ''}</div>`;
+    return `<div class="tknow">${col('home', 'Règlement intérieur', [`Arrivée à partir de ${l.checkin || '15:00'}`, 'Départ avant 11:00', `${l.g} voyageurs maximum`, ...(l.rules || []).filter(r => !/Arrivée|Départ/.test(r)).slice(0, 2), (l.am || []).includes('animaux') ? 'Animaux acceptés' : 'Pas d’animaux (sauf assistance)'], null)}
+      ${col('shield', 'Sécurité et logement', ['Hôte à l’identité vérifiée', 'Darna Protect inclus', 'Urgences : Police 197 · SAMU 190'], ['Assistance sécurité', 'info/securite.html'])}
+      ${col('calendar', 'Conditions d’annulation', [free, `Remboursement de 50 % des nuits restantes ensuite.`], ['Options d’annulation', 'info/annulation.html'])}</div>`;
+  }
+  /* ---------- wishlists: save a listing in a named list (like Airbnb) ---------- */
+  function wishSheet(lid, opts = {}) {
+    const S = St(); if (S.needsLogin()) return opts.login && opts.login();
+    const host = opts.host || document.body; let m = host.querySelector('.wsheet'); if (m) m.remove();
+    m = document.createElement('div'); m.className = 'wsheet'; host.appendChild(m);
+    const cover = (w) => { const ph = w.ids.slice(0, 1).map(id => (S.listing(id) || {}).photos).filter(Boolean)[0]; return ph ? `<img src="${S.fileUrl(ph[0])}" alt="">` : `<span>${ic('heart', 22)}</span>`; };
+    const draw = () => { const L = S.lists();
+      m.innerHTML = `<div class="ws-box" role="dialog" aria-label="Enregistrer dans une liste"><div class="row sb"><b class="s18">Enregistrer dans une liste</b><button class="icon-btn flat" data-wx aria-label="Fermer">${ic('x', 18)}</button></div>
+        <div class="ws-grid">${L.map((w, i) => `<button class="ws-it" data-wl="${w.id}" style="--d:${i * 50}ms"><span class="ws-cov">${cover(w)}</span><b class="s14">${esc(w.name)}</b><span class="muted s12">${w.ids.length} enregistré${w.ids.length > 1 ? 's' : ''}</span></button>`).join('')}
+        <form class="ws-new" data-wn><span class="ws-cov plus">${ic('plus', 24)}</span><input name="n" maxlength="50" placeholder="Nouvelle liste : Été à Djerba…" aria-label="Nom de la nouvelle liste" required><button class="btn btn-b btn-sm">Créer</button></form></div></div>`;
+      requestAnimationFrame(() => m.classList.add('on')); };
+    const close = () => { m.classList.remove('on'); setTimeout(() => m.remove(), 350); };
+    m.addEventListener('click', async (e) => { if (e.target === m || e.target.closest('[data-wx]')) return close(); const w = e.target.closest('[data-wl]'); if (w) { w.classList.add('pick'); try { const r = await S.wishlist('add', { list: w.dataset.wl, lid }); toast(`Enregistré dans « ${esc(r.list.name)} »`, 'heart', opts.toastHost); opts.onDone && opts.onDone(true); close(); } catch (er) { } } });
+    m.addEventListener('submit', async (e) => { e.preventDefault(); const n = e.target.n.value.trim(); if (!n) return; try { const r = await S.wishlist('create', { name: n, lid }); toast(`Liste « ${esc(r.list.name)} » créée`, 'heart', opts.toastHost); opts.onDone && opts.onDone(true); close(); } catch (er) { } });
+    draw();
+  }
+  async function unfav(lid) { const S = St(); const L = S.lists().filter(w => w.ids.includes(+lid)); for (const w of L) await S.wishlist('remove', { list: w.id, lid }); if (S.s.favs.includes(+lid)) S.toggleFav(+lid); }
+  function listsGrid() {
+    const S = St(), L = S.lists(), all = S.s.favs;
+    const col = (ids) => { const ph = ids.map(id => S.listing(id)).filter(Boolean).slice(0, 4).map(l => `<img src="${S.fileUrl(l.photos[0])}" alt="">`); return `<span class="lg-col n${Math.min(4, ph.length)}">${ph.join('') || `<span class="lg-empty">${ic('heart', 28)}</span>`}</span>`; };
+    return `<div class="lgrid">${[{ id: '', name: 'Tous les favoris', ids: all }, ...L].map((w, i) => `<button class="lg-it" data-wopen="${w.id}" style="--d:${i * 60}ms">${col(w.ids)}<b class="s15">${esc(w.name)}</b><span class="muted s13">${w.ids.length} enregistré${w.ids.length > 1 ? 's' : ''}</span></button>`).join('')}</div>`;
+  }
   /* request forms and gift cards on the content pages (app, site and static pages) */
   function pageForms(el, opts = {}) {
     const host = opts.host;
@@ -147,5 +188,5 @@
       };
     });
   }
-  window.UI = { photoManager, pageForms, badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
+  window.UI = { reviewBlock, thingsToKnow, wishSheet, unfav, listsGrid, isFavGuest, photoManager, pageForms, badge, isVerified, nameWithBadge, linkify, attHTML, composer, popup, maintenance, kycForm, kycStatus, KYC_LABEL, DOCS };
 })();

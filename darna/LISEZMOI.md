@@ -87,6 +87,15 @@ Admin › Annonces : aperçu complet (photos, description, équipements, hôte, 
 - `sitemap.xml` et `robots.txt` sont générés (l’admin et l’API sont exclus). L’adresse du site se règle avec `DARNA_SITE=https://ton-domaine.tn npm run build:seo`.
 - Pour viser la première place sur Google, il faudra en plus : un vrai nom de domaine, déclarer le sitemap dans Google Search Console, une fiche Google Business, des avis réels, des liens depuis des sites tunisiens, et des versions en arabe et en anglais des pages.
 
+## Nouveautés v12
+
+- **Nouveau logo** inspiré de la porte de Sidi Bou Saïd : arc outrepassé aux claveaux noirs et blancs, porte bleue cloutée et heurtoirs. Au survol, la porte s’entrouvre sur une lumière chaude. Icônes de l’app (`img/icon-192.png`, `img/icon-512.png`) et `img/logo.svg` régénérés.
+- **Intro animée** (app et site, une fois par visite) : l’arc se dessine, les claveaux se mettent en place, la porte s’ouvre sur la lumière, le nom s’écrit, puis le logo vole jusqu’à sa place dans l’en-tête. Désactivable dans Admin › Contenu › Intro.
+- **Barre des univers** : quand on descend, les icônes se rétractent et disparaissent ; quand on remonte, elles reviennent une par une. Le fond de l’onglet actif se déplace comme un liquide (il s’étire sur les deux onglets puis se pose), à la manière de la Dynamic Island. Nouvelles icônes tunisiennes : maison de Sidi Bou Saïd à coupole bleue et bougainvillier, riad-hôtel à coupole dorée et arcades.
+- **Comme sur Airbnb** : badge « Coup de cœur voyageurs » (note ≥ 4,9 et 50 avis), notes par catégorie (propreté, exactitude, arrivée, communication, emplacement, qualité-prix) et répartition des notes, bloc « À savoir » (règlement, sécurité, annulation avec la date limite), **listes de favoris** nommées (le cœur ouvre « Enregistrer dans une liste », pages de listes dans l’app et sur le site), **histogramme des prix** avec double curseur, **consultés récemment** sur l’accueil.
+- **Admin** : **SEO & référencement** (titre, description, mots-clés, codes Google Search Console et Bing, indexation, aperçus Google et réseaux sociaux, annonces à améliorer), **Communication** (notification envoyée à tous, aux voyageurs ou aux hôtes, avec aperçu téléphone et historique), **Avis** (filtrer, masquer ou republier ; la note du logement est recalculée).
+- **SEO** : une page par expérience et par service (`experience/…`, données TouristTrip et Service), **35 guides des villes en arabe** (`ar/location-vacances/…`) reliés aux versions françaises par hreflang, **sitemap avec images** : 134 adresses au total.
+
 ## Recherche, accueil et outils (v11)
 
 - **Icônes vivantes** : chaque icône bouge doucement au repos, joue une petite scène au survol (avion autour du globe, fumée de la cheminée, étoiles de l’hôtel, nuages autour de la montgolfière, ondes de la cloche) et éclate en particules avec un petit son au clic. Un fond arrondi glisse sous l’onglet choisi.

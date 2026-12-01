@@ -103,7 +103,7 @@
       ${U.hidden ? `<p class="s13 muted" style="padding:0 18px 12px">${ic('calendar', 14)} ${U.hidden} logement${U.hidden > 1 ? 's' : ''} déjà réservé${U.hidden > 1 ? 's' : ''} du ${dshort(U.start)} au ${dshort(U.end)} ${U.hidden > 1 ? 'sont masqués' : 'est masqué'}. <button class="b u" data-act="dates">Changer les dates</button></p>` : ''}
       <div id="lst">${loading ? skel() + skel() : L.length ? L.map(cardHTML).join('') : `<div class="empty"><div class="ill">${ic('search', 44)}</div><b class="s18">Aucun logement</b><p class="muted s14" style="margin-top:6px">Élargis tes filtres ou choisis une autre destination.</p><button class="btn btn-l" style="margin-top:16px" data-act="reset">Réinitialiser les filtres</button></div>`}</div><div style="height:30px"></div>`}`;
     $$('.car', el).forEach(carousel); reveal(el); moveUline(true); el.scrollTop = y; promoCarousel(); requestAnimationFrame(() => I3D.blob($('#averts', el)));
-    el.onscroll = () => { $('#exhead').classList.toggle('stuck', el.scrollTop > 10); const fab = $('#fab'); fab.classList.toggle('hide', U.tab !== 'explore' || (el.scrollTop > (el._ly || 0) && el.scrollTop > 240)); el._ly = el.scrollTop; $('.tip')?.remove(); };
+    el.onscroll = () => { $('#exhead').classList.toggle('stuck', el.scrollTop > 10); const av = $('#averts', el), dy = el.scrollTop - (el._ly || 0); if (av) { if (dy > 2 && el.scrollTop > 60) av.classList.add('hide-ic'); else if (dy < -6 || el.scrollTop < 30) av.classList.remove('hide-ic'); clearTimeout(av._t); av._t = setTimeout(() => I3D.blob(av), 460); } const fab = $('#fab'); fab.classList.toggle('hide', U.tab !== 'explore' || (el.scrollTop > (el._ly || 0) && el.scrollTop > 240)); el._ly = el.scrollTop; $('.tip')?.remove(); };
   }
   let promoTimer = null;
   function promoCarousel() {
@@ -126,11 +126,13 @@
   }
 
   /* ---------- favs / trips / inbox / profile ---------- */
+  let wOpen = null;
   function renderFavs() {
-    const el = $('#t-favs'); if (!el) return; const L = S().favs.map(id => St.listing(id)).filter(Boolean);
-    el.innerHTML = `<div style="padding:10px 18px 0"><h1 class="h1">${t('favs')}</h1><p class="muted s14" style="margin-top:4px">${L.length} logement${L.length > 1 ? 's' : ''} · synchronisés avec le site web</p></div>
-      ${L.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:18px">${L.map((l, i) => `<div class="rv" data-open="${l.id}" style="--d:${i * 60}ms;cursor:pointer"><div style="aspect-ratio:1;border-radius:18px;overflow:hidden;position:relative;box-shadow:var(--sh1)"><img src="${l.photos[0]}" alt="" style="width:100%;height:100%;object-fit:cover"><button class="heart on" data-fav="${l.id}" aria-label="Retirer des favoris">${ic('heart', 22)}</button></div><b class="s14 ell" style="display:block;margin-top:8px">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${money(l.p)}</span></div>`).join('')}</div>`
-        : `<div class="empty"><div class="ill">${ic('heart', 46)}</div><b class="s18">Pas encore de favoris</b><p class="muted s14" style="margin-top:6px">Touche le cœur d’un logement pour le retrouver ici.</p><button class="btn btn-b" style="margin-top:18px" data-tab="explore">Explorer</button></div>`}`;
+    const el = $('#t-favs'); if (!el) return;
+    if (wOpen === null) { el.innerHTML = `<div style="padding:10px 18px 0"><h1 class="h1">${t('favs')}</h1><p class="muted s14" style="margin-top:4px">${St.lists().length} liste(s) · synchronisées avec le site web</p></div><div style="padding:18px">${St.needsLogin() ? `<button class="btn btn-o" data-act="login">Se connecter</button>` : UI.listsGrid()}</div>`; reveal(el); return; }
+    const W = wOpen ? St.lists().find(w => w.id === wOpen) : null, L = (W ? W.ids : S().favs).map(id => St.listing(id)).filter(Boolean);
+    el.innerHTML = `<div style="padding:10px 18px 0"><button class="chip" data-wopen="__back">${ic('back', 14)} Listes</button><h1 class="h1" style="margin-top:10px">${esc(W ? W.name : 'Tous les favoris')}</h1><p class="muted s14" style="margin-top:4px">${L.length} logement${L.length > 1 ? 's' : ''}</p></div>
+      ${L.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:18px">${L.map((l, i) => `<div class="rv" data-open="${l.id}" style="--d:${i * 60}ms;cursor:pointer"><div style="aspect-ratio:1;border-radius:18px;overflow:hidden;position:relative;box-shadow:var(--sh1)"><img src="${l.photos[0]}" alt="" style="width:100%;height:100%;object-fit:cover"><button class="heart on" data-fav="${l.id}" aria-label="Retirer" style="top:8px;right:8px">${ic('heart', 22)}</button></div><b class="s14" style="display:block;margin-top:8px">${esc(l.short)}</b><span class="muted s12">${esc(l.city)} · ${money(l.p)}</span></div>`).join('')}</div>` : `<div class="empty"><div class="ill">${ic('heart', 46)}</div><b class="s18">Liste vide</b></div>`}`;
     reveal(el);
   }
   let tripSeg = 0;
@@ -257,7 +259,7 @@
         <div class="minimap tnmap rv" id="lpmap"></div>
         <h3 class="s20 rv" style="margin:22px 0 12px">Météo à ${esc(l.city)}</h3><div class="rv" id="lpwx"></div>
         <div class="hr" style="margin:20px 0"></div>
-        <h3 class="s20 rv">${ic('star', 18)} ${l.r ? String(l.r).replace('.', ',') + ' · ' + l.n + ' avis' : 'Pas encore d’avis'}</h3>
+        <div class="rv">${UI.reviewBlock(l, rv)}</div>
         ${rv.length ? `<div class="hscroll" style="padding:14px 0 6px;margin:0 -22px;padding-left:22px">${rv.map(r => `<div class="rev"><div class="row g10"><span class="av" style="background:var(--deep);width:36px;height:36px">${esc(r.who[0])}</span><div class="col"><b class="s14">${esc(r.who)}</b><span class="muted s12">${esc(r.from)} · ${esc(r.d)}</span></div></div><p class="s12" style="margin-top:8px;color:var(--sahara)">${'★'.repeat(r.r)}</p><p class="s14" style="margin-top:4px;line-height:1.5">${esc(r.t)}</p></div>`).join('')}</div>` : ''}
         <div class="hr" style="margin:20px 0"></div>
         <h3 class="s20 rv">À savoir</h3>
@@ -771,17 +773,16 @@
     show(); $('#sbar').classList.add('light');
   }
   function showTip() { if (S().prefs.tipDone) return; const tp = document.createElement('div'); tp.className = 'tip'; tp.innerHTML = `${ic('map', 16)} Astuce : vois tous les prix sur la carte<button class="b" style="color:var(--sahara)" aria-label="Fermer l’astuce">OK</button>`; screen.appendChild(tp); tp.querySelector('button').onclick = () => { tp.remove(); St.setPref('tipDone', true); }; setTimeout(() => tp.remove(), 7000); }
-  function splash(done) {
-    const s = document.createElement('div'); s.className = 'splash';
-    s.innerHTML = `<div class="col" style="align-items:center">${logo(96)}<div class="wm">${'darna'.split('').map((c, i) => `<span style="animation-delay:${.5 + i * .06}s">${c}</span>`).join('')}<span style="animation-delay:.85s;color:var(--orange)">.</span></div></div>`;
-    screen.appendChild(s); setTimeout(() => { s.classList.add('out'); setTimeout(() => s.remove(), 700); done && done(); }, 1500);
-  }
+  function splash(done) { FX.doorIntro(screen, { compact: true, size: 120, duration: 3000, onDone: done }); }
 
   /* ---------- events ---------- */
   function bind() {
     screen.addEventListener('click', (e) => {
       const fav = e.target.closest('[data-fav]');
-      if (fav) { e.stopPropagation(); const id = +fav.dataset.fav, on = St.toggleFav(id); $$(`[data-fav="${id}"]`, screen).forEach(h => h.classList.toggle('on', on)); if (on) { burst(fav); toast('Ajouté aux favoris', 'heart', screen); } else toast('Retiré des favoris', 'heart', screen, { label: 'Annuler', fn: () => { St.toggleFav(id); renderFavs(); $$(`[data-fav="${id}"]`, screen).forEach(h => h.classList.add('on')); } }); renderFavs(); return; }
+      if (fav) { e.stopPropagation(); const id = +fav.dataset.fav; const mark = (on) => { $$(`[data-fav="${id}"]`, screen).forEach(h => h.classList.toggle('on', on)); renderFavs(); };
+        if (S().favs.includes(id)) { UI.unfav(id).then(() => { mark(false); toast('Retiré de tes listes', 'heart', screen); }); return; }
+        if (St.needsLogin()) return loginSheet();
+        UI.wishSheet(id, { host: screen, toastHost: screen, login: () => loginSheet(), onDone: () => { mark(true); burst(fav); if (navigator.vibrate) navigator.vibrate(12); } }); return; }
       const tb = e.target.closest('[data-tab]'); if (tb) return tab(tb.dataset.tab);
       const vt = e.target.closest('#averts [data-vert]'); if (vt) { const v = vt.dataset.vert; if (v === U.vert) return; U.vert = v; U.cat = 'all'; if (navigator.vibrate) navigator.vibrate([8, 30, 12]); I3D.press(vt, v); $$('#averts .vt').forEach(b => b.classList.toggle('on', b === vt)); I3D.blob($('#averts')); const run = () => { renderExplore(); updatePins(); $('#t-explore').scrollTo({ top: 0 }); }; setTimeout(() => document.startViewTransition ? document.startViewTransition(run) : run(), 160); return; }
       const cat = e.target.closest('[data-cat]'); if (cat) { U.cat = cat.dataset.cat; $$('.cat', screen).forEach(c => c.classList.toggle('on', c === cat)); moveUline(); setTimeout(refreshList, 220); return; }
@@ -798,6 +799,7 @@
       const hpz = e.target.closest('[data-hpause]'); if (hpz) { const l = S().listings.find(x => x.id === +hpz.dataset.hpause); St.updateListing(l.id, { status: l.status === 'active' ? 'paused' : 'active' }); toast(l.status === 'active' ? 'Annonce en ligne' : 'Annonce mise en pause', 'eye', screen); renderHost(); renderExplore(); return; }
       const inf = e.target.closest('[data-info]'); if (inf) return openInfo(inf.dataset.info);
       const hph = e.target.closest('[data-hphotos]'); if (hph) return photoEditor(+hph.dataset.hphotos);
+      const wo = e.target.closest('#t-favs [data-wopen]'); if (wo) { wOpen = wo.dataset.wopen === '__back' ? null : wo.dataset.wopen; renderFavs(); $('#t-favs').scrollTo({ top: 0 }); return; }
       const lm = e.target.closest('[data-lmsg]'); if (lm) { const inp = $(`[data-lmsgin="${lm.dataset.lmsg}"]`, screen); const v = inp && inp.value.trim(); if (!v) return; St.listingMsg(+lm.dataset.lmsg, v); toast('Message envoyé à l’équipe Darna', 'send', screen); setTimeout(() => renderHost(), 150); return; }
       const rs = e.target.closest('[data-resub]'); if (rs) { St.resubmitListing(+rs.dataset.resub).then(() => { toast('Annonce renvoyée pour vérification', 'check', screen); renderHost(); }).catch(() => { }); return; }
       const a = e.target.closest('[data-act]'); if (!a) { const sw = e.target.closest('[data-sw]'); if (sw) sw.classList.toggle('on'); return; }

@@ -20,29 +20,29 @@ const listingSlug = (l) => `${l.id}-${P.slug(l.short)}`;
 const price = (v) => new Intl.NumberFormat('fr-FR').format(Math.round(v)).replace(/\u202f/g, ' ');
 const GUIDES = P.cities(R.CITIES, R.GOV);
 
-function write(rel, html, prio = 0.6, freq = 'weekly') {
+function write(rel, html, prio = 0.6, freq = 'weekly', imgs = []) {
   const file = path.join(ROOT, rel); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, html);
-  urls.push([rel.replace(/index\.html$/, ''), prio, freq]);
+  urls.push([rel.replace(/index\.html$/, ''), prio, freq, imgs]);
 }
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const ORG = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Darna', alternateName: 'دارنا', url: SITE + '/', logo: SITE + '/img/icon-512.png', areaServed: 'TN', description: 'Plateforme tunisienne de location de vacances : dars, villas et houchs vérifiés.' };
 const crumbsLD = (list) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: list.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + '/' + u })) });
 const faqLD = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 
-function shell({ rel, title, desc, img, body, jsonld = [], extraScripts = '' }) {
+function shell({ rel, title, desc, img, body, jsonld = [], extraScripts = '', lang = 'fr-TN', alts = null }) {
   const depth = rel.split('/').length - 1, base = '../'.repeat(depth), url = SITE + '/' + rel.replace(/index\.html$/, '');
   return `<!doctype html>
-<html lang="fr-TN">
+<html lang="${lang}"${lang.startsWith('ar') ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="fr-TN" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
+${(alts || [[lang, url], ['x-default', url]]).map(([h, u]) => `<link rel="alternate" hreflang="${h}" href="${u}">`).join('')}
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#0E3B4A">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Darna"><meta property="og:locale" content="fr_TN">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Darna"><meta property="og:locale" content="${lang.replace('-', '_')}"><meta property="og:locale:alternate" content="${lang.startsWith('ar') ? 'fr_TN' : 'ar_TN'}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/img/${img}.jpg">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/img/${img}.jpg">
 <link rel="icon" href="${base}img/icon-192.png"><link rel="apple-touch-icon" href="${base}img/icon-192.png"><link rel="manifest" href="${base}manifest.webmanifest">
@@ -105,7 +105,7 @@ GUIDES.forEach(g => {
       <section class="pg-sec rv"><h2>Autres destinations</h2><div class="city-grid">${others.map(o => `<a class="city-card" href="${base}location-vacances/${o.slug}.html"><img src="${base}img/${cityImg(o.city)}.jpg" alt="${esc(o.city)}" loading="lazy"><span class="cc-go">${ic('chev', 18)}</span><span class="cc"><b>${esc(o.city)}</b><span>${esc(o.k)}</span></span></a>`).join('')}</div></section></div>`;
   const jsonld = [crumbsLD(crumbs), faqLD(faq), { '@context': 'https://schema.org', '@type': 'TouristDestination', name: g.city, description: g.lead, geo: { '@type': 'GeoCoordinates', latitude: R.CITIES[g.city][1], longitude: R.CITIES[g.city][0] }, containedInPlace: { '@type': 'Country', name: 'Tunisie' } },
     { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: shown.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/logement/${listingSlug(l)}.html`, name: l.t })) }];
-  write(rel, shell({ rel, title: `Location de vacances ${g.city} : dars, villas, appartements | Darna`, desc: g.d, img: cityImg(g.city), body, jsonld, extraScripts: '<script src="../shared/geo.js" defer></script><script src="../shared/world.js" defer></script><script src="../shared/weather.js" defer></script>' }), g.featured ? 0.8 : 0.5);
+  write(rel, shell({ rel, alts: [['fr-TN', `${SITE}/${rel}`], ['ar-TN', `${SITE}/ar/location-vacances/${g.slug}.html`], ['x-default', `${SITE}/${rel}`]], title: `Location de vacances ${g.city} : dars, villas, appartements | Darna`, desc: g.d, img: cityImg(g.city), body, jsonld, extraScripts: '<script src="../shared/geo.js" defer></script><script src="../shared/world.js" defer></script><script src="../shared/weather.js" defer></script>' }), g.featured ? 0.8 : 0.5);
 });
 
 /* destinations index */
@@ -141,8 +141,45 @@ LISTINGS.forEach(l => {
     containsPlace: { '@type': 'Accommodation', additionalType: 'EntirePlace', occupancy: { '@type': 'QuantitativeValue', value: l.g }, numberOfBedrooms: l.bd, numberOfBathroomsTotal: l.bt, amenityFeature: am.map(k => ({ '@type': 'LocationFeatureSpecification', name: R.AMEN[k][1], value: true })) },
     ...(l.r && l.n ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: l.r, ratingCount: l.n, bestRating: 5 } } : {}),
     makesOffer: { '@type': 'Offer', priceCurrency: 'TND', price: l.p, priceSpecification: { '@type': 'UnitPriceSpecification', price: l.p, priceCurrency: 'TND', unitText: 'nuit' } } }];
-  write(rel, shell({ rel, extraScripts: '<script src="../shared/weather.js" defer></script>', title: `${l.t} · ${l.city} | Darna`, desc: `${l.type} à ${l.city} pour ${l.g} voyageurs, ${l.bd} chambre(s), à partir de ${l.p} DT la nuit.${l.r ? ' Noté ' + String(l.r).replace('.', ',') + '/5.' : ''} Réservation en ligne, paiement en dinars.`.slice(0, 160), img: l.photos[0].replace(/^img\/|\.jpg$/g, ''), body, jsonld }), 0.7, 'daily');
+  write(rel, shell({ rel, extraScripts: '<script src="../shared/weather.js" defer></script>', title: `${l.t} · ${l.city} | Darna`, desc: `${l.type} à ${l.city} pour ${l.g} voyageurs, ${l.bd} chambre(s), à partir de ${l.p} DT la nuit.${l.r ? ' Noté ' + String(l.r).replace('.', ',') + '/5.' : ''} Réservation en ligne, paiement en dinars.`.slice(0, 160), img: l.photos[0].replace(/^img\/|\.jpg$/g, ''), body, jsonld }), 0.7, 'daily', l.photos);
 });
+
+/* ---------- experiences and services ---------- */
+const EXPS = S.exps.filter(e => e.active !== false), expSlug = (e) => `${e.id}-${P.slug(e.t)}`;
+EXPS.forEach(e => {
+  const rel = `experience/${expSlug(e)}.html`, base = '../', svc = e.kind === 'service', g = P.cityGuide(e.city, R.GOV[e.city]);
+  const crumbs = [['Accueil', 'web.html'], [svc ? 'Services' : 'Expériences', 'experience/'], [e.t, rel]];
+  const body = hero(e.img, base, crumbs, `${svc ? 'Service' : 'Expérience'} · ${e.cat} · ${e.city}`, e.t, e.desc, `<div class="row g10 wrap" style="margin-top:22px"><a class="btn btn-o" href="${base}web.html">${ic('calendar', 16)} Réserver · ${price(e.p)} DT / ${esc(e.unit || 'pers.')}</a><a class="btn btn-l" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)" href="${base}app.html">${ic('phone', 16)} Dans l’app</a></div>`)
+    + `<div class="wrapx pg-main" style="padding-top:50px;padding-bottom:20px"><div class="facts rv">${[['Durée', e.dur], ['Prix', price(e.p) + ' DT / ' + (e.unit || 'pers.')], ['Note', e.r ? String(e.r).replace('.', ',') + ' / 5 (' + e.n + ' avis)' : 'Nouveau'], ['Ville', e.city]].map(([a, b]) => `<div class="fact"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+      <section class="pg-sec rv"><h2>À propos</h2><p>${esc(e.desc)}</p><p>Avec ${esc((R.HOSTS[e.host] || {}).name || 'un hôte Darna')}, ${svc ? 'prestataire' : 'guide'} à l’identité vérifiée. Paiement en dinars par carte, D17 ou Flouci, annulation gratuite jusqu’à 24 h avant.</p></section>
+      <section class="pg-sec rv"><h2>Autour de ${esc(e.city)}</h2><ul class="pg-list">${g.todo.slice(0, 4).map(t => `<li>${ic('check', 16)}<span>${esc(t)}</span></li>`).join('')}</ul><p><a href="${base}location-vacances/${g.slug}.html">Location de vacances à ${esc(e.city)} ›</a></p></section></div>`;
+  const offer = { '@type': 'Offer', price: e.p, priceCurrency: 'TND', availability: 'https://schema.org/InStock', url: SITE + '/' + rel };
+  const jsonld = [crumbsLD(crumbs), svc ? { '@context': 'https://schema.org', '@type': 'Service', name: e.t, serviceType: e.cat, description: e.desc, areaServed: { '@type': 'City', name: e.city }, provider: { '@type': 'Organization', name: 'Darna' }, offers: offer, image: SITE + '/img/' + e.img + '.jpg' }
+    : { '@context': 'https://schema.org', '@type': 'TouristTrip', name: e.t, description: e.desc, touristType: e.cat, offers: offer, image: SITE + '/img/' + e.img + '.jpg', itinerary: { '@type': 'Place', name: e.city, address: { '@type': 'PostalAddress', addressLocality: e.city, addressCountry: 'TN' } } }];
+  write(rel, shell({ rel, title: `${e.t} · ${e.city} | Darna`, desc: `${e.t} à ${e.city}, Tunisie : ${e.desc}`.slice(0, 158), img: e.img, body, jsonld }), 0.6, 'weekly', ['img/' + e.img + '.jpg']);
+});
+(() => {
+  const rel = 'experience/index.html', base = '../', crumbs = [['Accueil', 'web.html'], ['Expériences et services', 'experience/']];
+  const grid = (L) => `<div class="city-grid">${L.map(e => `<a class="city-card" href="${expSlug(e)}.html"><img src="${base}img/${e.img}.jpg" alt="${esc(e.t)}" loading="lazy"><span class="cc-go">${ic('chev', 18)}</span><span class="cc"><b style="font-size:18px">${esc(e.t)}</b><span>${esc(e.city)} · ${price(e.p)} DT</span></span></a>`).join('')}</div>`;
+  const body = hero('ksar-flag', base, crumbs, 'Guides et prestataires vérifiés', 'Expériences et services en Tunisie', 'Désert, artisanat, cuisine, patrimoine, mais aussi chef à domicile, transfert aéroport, photographe et hammam.')
+    + `<div class="wrapx pg-main" style="padding-top:50px;padding-bottom:20px"><section class="pg-sec rv"><h2>Expériences</h2>${grid(EXPS.filter(e => e.kind !== 'service'))}</section><section class="pg-sec rv"><h2>Services</h2>${grid(EXPS.filter(e => e.kind === 'service'))}</section></div>`;
+  write(rel, shell({ rel, title: 'Expériences et services en Tunisie | Darna', desc: 'Expériences locales (désert, artisanat, cuisine) et services (chef à domicile, transfert aéroport, photographe, hammam) réservables en dinars en Tunisie.', img: 'ksar-flag', body, jsonld: [crumbsLD(crumbs), { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: EXPS.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/experience/${expSlug(e)}.html`, name: e.t })) }] }), 0.8, 'weekly');
+})();
+
+/* ---------- Arabic city guides (searches in Arabic from Tunisia and abroad) ---------- */
+const AR = { 'Tunis': 'تونس', 'Sidi Bou Saïd': 'سيدي بوسعيد', 'La Marsa': 'المرسى', 'Carthage': 'قرطاج', 'Bizerte': 'بنزرت', 'Tabarka': 'طبرقة', 'Aïn Draham': 'عين دراهم', 'Hammamet': 'الحمامات', 'Nabeul': 'نابل', 'Kélibia': 'قليبية', 'Sousse': 'سوسة', 'Monastir': 'المنستير', 'Mahdia': 'المهدية', 'Kairouan': 'القيروان', 'El Jem': 'الجم', 'Sfax': 'صفاقس', 'Gabès': 'قابس', 'Djerba': 'جربة', 'Matmata': 'مطماطة', 'Douz': 'دوز', 'Tozeur': 'توزر', 'Tataouine': 'تطاوين', 'Gafsa': 'قفصة', 'Le Kef': 'الكاف', 'Kerkennah': 'قرقنة', 'Ariana': 'أريانة', 'Ben Arous': 'بن عروس', 'La Manouba': 'منوبة', 'Zaghouan': 'زغوان', 'Béja': 'باجة', 'Siliana': 'سليانة', 'Kasserine': 'القصرين', 'Sidi Bouzid': 'سيدي بوزيد', 'Médenine': 'مدنين', 'Kébili': 'قبلي' };
+GUIDES.filter(g => AR[g.city]).forEach(g => {
+  const a = AR[g.city], rel = `ar/location-vacances/${g.slug}.html`, base = '../../', fr = `${SITE}/location-vacances/${g.slug}.html`;
+  const near = LISTINGS.filter(l => l.city === g.city || R.GOV[l.city] === g.gov), shown = (near.length ? near : LISTINGS.slice().sort((x, y) => y.r - x.r).slice(0, 4)).slice(0, 8);
+  const avg = shown.length ? shown.reduce((s0, l) => s0 + l.p, 0) / shown.length : 0, south = R.CITIES[g.city][1] < 34.5;
+  const faq = [[`كم يكلف كراء منزل للعطلة في ${a}؟`, `على دارنا، معدل السعر حوالي ${price(avg)} دينار لليلة، والسعر الجملي مع المصاريف يظهر قبل الدفع.`], [`ما هو أفضل وقت لزيارة ${a}؟`, south ? 'من أكتوبر إلى أفريل، عندما يكون الطقس معتدلاً.' : 'من ماي إلى أكتوبر للبحر والشواطئ، والربيع للتجوال.'], ['هل يمكن الدفع بالدينار التونسي؟', 'نعم: بالبطاقة البنكية، D17، Flouci أو الدفع على ثلاث مرات.']];
+  const crumbs = [['الرئيسية', 'web.html'], ['الوجهات', 'location-vacances/'], [a, rel]];
+  const body = hero(cityImg(g.city), base, crumbs, `ولاية ${AR[g.gov] || g.gov || ''}`.trim(), `كراء منازل للعطلة في ${a}`, `ديار وفيلات وشقق ونزل تم التحقق منها في ${a}، مع مضيفين تونسيين بهويات موثّقة. الدفع بالدينار وإلغاء مرن.`, `<div class="row g10 wrap" style="margin-top:22px"><a class="btn btn-o" href="${base}web.html?q=${encodeURIComponent(g.city)}#search">${ic('search', 16)} شوف التواريخ المتاحة</a><a class="btn btn-l" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)" href="${base}location-vacances/${g.slug}.html" hreflang="fr">Version française</a></div>`)
+    + `<div class="wrapx pg-main" style="padding-top:50px;padding-bottom:20px"><section class="pg-sec rv"><h2>منازل في ${a} وما جاورها</h2><div class="lcards">${shown.map(l => card(l, base)).join('')}</div></section>
+      <section class="pg-sec rv"><h2>أسئلة متكررة</h2><div class="pg-faq">${faq.map(([q, x]) => `<details><summary>${esc(q)}${ic('chev', 18)}</summary><p>${esc(x)}</p></details>`).join('')}</div></section></div>`;
+  write(rel, shell({ rel, lang: 'ar-TN', alts: [['ar-TN', `${SITE}/${rel}`], ['fr-TN', fr], ['x-default', fr]], title: `كراء منازل للعطلة في ${a} · ديار وفيلات | دارنا Darna`, desc: `كراء ديار وفيلات وشقق للعطلة في ${a}، تونس: مضيفون موثّقون، الدفع بالدينار، إلغاء مرن.`, img: cityImg(g.city), body, jsonld: [crumbsLD(crumbs), faqLD(faq)] }), g.featured ? 0.7 : 0.4, 'weekly', ['img/' + cityImg(g.city) + '.jpg']);
+});
+AR['Médenine'] = AR['Médenine'];
 
 /* ---------- plan du site ---------- */
 (() => {
@@ -156,6 +193,6 @@ LISTINGS.forEach(l => {
 
 /* ---------- sitemap and robots ---------- */
 urls.unshift(['web.html', 1, 'daily'], ['', 0.9, 'weekly'], ['app.html', 0.6, 'monthly']);
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, p, f]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${TODAY}</lastmod><changefreq>${f}</changefreq><priority>${p.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([u, p, f, i]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${TODAY}</lastmod><changefreq>${f}</changefreq><priority>${p.toFixed(1)}</priority>${(i || []).map(x => `<image:image><image:loc>${SITE}/${x}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>\n`);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /server/\nDisallow: /tools/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`${urls.length} pages dans sitemap.xml (${P.PAGES.length} pages d’info, ${GUIDES.length} destinations, ${LISTINGS.length} logements) · site ${SITE}`);

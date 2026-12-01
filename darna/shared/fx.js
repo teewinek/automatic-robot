@@ -78,7 +78,25 @@
   };
   const ic = (n, s = 20, cls = '') => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   const customLogo = () => { try { return window.Store && Store.s && Store.s.settings.brand && Store.s.settings.brand.logo; } catch (e) { return null; } };
-  const logo = (s = 40, mono) => customLogo() ? `<img class="logo" src="${Store.fileUrl(customLogo())}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:${Math.round(s * .29)}px;display:inline-block">` : `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg${s}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1678C9"/><stop offset="1" stop-color="#0B4F8A"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="${mono ? '#fff' : `url(#lg${s})`}"/><path d="M11 40V22a13 13 0 0 1 26 0v18z" fill="${mono ? '#0B5FA5' : '#FFFBF5'}"/><g class="door-l"><path d="M15.5 40V23a8.5 8.5 0 0 1 8.5-8.5V40z" fill="${mono ? '#fff' : '#0B5FA5'}"/></g><g class="door-r"><path d="M24 14.5a8.5 8.5 0 0 1 8.5 8.5v17H24z" fill="${mono ? '#fff' : '#0B5FA5'}"/></g><g fill="#F2B33D"><circle cx="20" cy="24" r="1.1"/><circle cx="20" cy="30" r="1.1"/><circle cx="28" cy="24" r="1.1"/><circle cx="28" cy="30" r="1.1"/><circle cx="24" cy="19" r="1.1"/><circle cx="29" cy="35" r="1.3"/></g></svg>`;
+  /* logo: a Sidi Bou Saïd door under a black-and-white horseshoe arch (classes let the intro animate each part) */
+  const logo = (s = 40, mono) => customLogo() ? `<img class="logo" src="${Store.fileUrl(customLogo())}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:${Math.round(s * .29)}px;display:inline-block">` : (() => {
+    const id = 'dl' + s, ink = '#10212B', studs = (x0, ys) => ys.map(y => [0, 1, 2].map(k => `<circle cx="${x0 + k * 2.1}" cy="${y}" r=".62"/>`).join('')).join('');
+    const flower = (y) => `<g class="lg-fl" transform="translate(24 ${y})"><circle r=".7"/>${[0, 60, 120, 180, 240, 300].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 1.55).toFixed(2)}" cy="${(Math.sin(a * Math.PI / 180) * 1.55).toFixed(2)}" r=".5"/>`).join('')}</g>`;
+    return `<svg class="logo dlogo" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><defs>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB4F2"/><stop offset="1" stop-color="#1678C9"/></linearGradient>
+      <linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F4EADA"/></linearGradient>
+      <radialGradient id="${id}g" cx=".5" cy=".62" r=".55"><stop offset="0" stop-color="#FFF4CF"/><stop offset=".55" stop-color="#F2B33D"/><stop offset="1" stop-color="#F07F2D" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}c"><path d="M12.6 43V23.4a11.4 11.4 0 0 1 22.8 0V43z"/></clipPath></defs>
+      <rect class="lg-tile" x="1" y="1" width="46" height="46" rx="13" fill="url(#${id}t)" stroke="${mono ? 'rgba(255,255,255,.25)' : '#E6DCCB'}" stroke-width="1"/>
+      <path class="lg-arch" d="M8.4 43V23.4a15.6 15.6 0 0 1 31.2 0V43" fill="none" stroke="${ink}" stroke-width="7.2" stroke-linejoin="round"/>
+      <path class="lg-arch-w" d="M8.4 43V23.4a15.6 15.6 0 0 1 31.2 0V43" fill="none" stroke="#fff" stroke-width="4.6"/>
+      <path class="lg-vous" d="M8.4 25.5a15.6 15.6 0 0 1 31.2 0" fill="none" stroke="${ink}" stroke-width="4.6" pathLength="11" stroke-dasharray="1 1" stroke-dashoffset="-.5"/>
+      <circle class="lg-key" cx="24" cy="7.8" r="2.1" fill="#fff" stroke="${ink}" stroke-width="1"/>
+      <g clip-path="url(#${id}c)"><rect class="lg-glow" x="10" y="10" width="28" height="34" fill="url(#${id}g)"/>
+        <g class="lg-dl"><path d="M12.6 43V23.4A11.4 11.4 0 0 1 24 12V43z" fill="url(#${id}b)" stroke="${ink}" stroke-width=".9"/><g fill="${ink}">${studs(14.6, [19.5, 25, 33, 38.5])}</g><circle cx="20.4" cy="29" r="1.7" fill="none" stroke="${ink}" stroke-width=".9"/><rect x="19.9" y="26.4" width="1" height="1.2" fill="${ink}"/></g>
+        <g class="lg-dr"><path d="M35.4 43V23.4A11.4 11.4 0 0 0 24 12V43z" fill="url(#${id}b)" stroke="${ink}" stroke-width=".9"/><g fill="${ink}">${studs(27.2, [19.5, 25, 33, 38.5])}</g><circle cx="27.6" cy="29" r="1.7" fill="none" stroke="${ink}" stroke-width=".9"/><rect x="27.1" y="26.4" width="1" height="1.2" fill="${ink}"/></g>
+        <g fill="${ink}">${flower(18)}${flower(26)}${flower(34)}</g></g>
+      <path d="M12.6 43V23.4a11.4 11.4 0 0 1 22.8 0V43" fill="none" stroke="${ink}" stroke-width="1.1"/><path d="M5 43.2h38" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" class="lg-sill"/></svg>`; })();
   const wm = (cls = '') => `<span class="wm ${cls}">darna<i>.</i></span>`;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -305,5 +323,20 @@
   const dshort = (iso) => { const d = new Date(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
   const ago = (ts) => { const s = (Date.now() - ts) / 1000; return s < 60 ? 'à l’instant' : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : s < 86400 ? `il y a ${Math.floor(s / 3600)} h` : `il y a ${Math.floor(s / 86400)} j`; };
   /* Suite switcher: the three apps link to each other */
-  window.FX = { P, ic, logo, wm, $, $$, fmt, countUp, reveal, burst, petals, flip, toast, live, carousel, TnMap, reduce, esc, dshort, ago, MONTHS };
+  /* intro: the arch draws itself, the door opens on a warm light, the name appears, then the logo flies to its place */
+  function doorIntro(host, opts = {}) {
+    const brand = (window.Store && Store.s && Store.s.settings && Store.s.settings.brand) || {};
+    const ov = document.createElement('div'); ov.className = 'dintro' + (opts.compact ? ' compact' : ''); ov.setAttribute('role', 'presentation');
+    ov.innerHTML = `<span class="di-rays"></span><span class="di-zel"></span><div class="di-stage"><div class="di-logo">${logo(opts.size || 150)}</div><div class="di-word">${(brand.name || 'darna').toLowerCase().split('').map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}<span class="dot" style="--i:6">.</span></div><p class="di-tag">${esc(brand.tagline || 'Tounes, kima f’darek.')}<b>${esc(brand.taglineAr || 'دارنا · دارك في تونس')}</b></p></div>${opts.compact ? '' : '<button class="di-skip" type="button">Passer ›</button>'}`;
+    host.appendChild(ov); let done = false;
+    const end = () => {
+      if (done) return; done = true; const tgt = opts.target && document.querySelector(opts.target), lg = ov.querySelector('.di-logo');
+      if (tgt && !reduce()) { const a = lg.getBoundingClientRect(), b = tgt.getBoundingClientRect(); lg.animate([{ transform: 'none' }, { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px,${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})` }], { duration: 750, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }); }
+      ov.classList.add('out'); setTimeout(() => { ov.remove(); opts.onDone && opts.onDone(); }, tgt ? 780 : 650);
+    };
+    const sk = ov.querySelector('.di-skip'); if (sk) sk.onclick = end;
+    setTimeout(end, reduce() ? 300 : (opts.duration || 3300));
+    return { end, el: ov };
+  }
+  window.FX = { doorIntro, P, ic, logo, wm, $, $$, fmt, countUp, reveal, burst, petals, flip, toast, live, carousel, TnMap, reduce, esc, dshort, ago, MONTHS };
 })();

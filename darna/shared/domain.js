@@ -55,6 +55,22 @@
   const getB = (S, code) => S.bookings.find(x => x.code === code) || fail(404, 'Réservation introuvable.');
 
   const A = {
+    wishlist(S, { op, list, name, lid } = {}, a) {
+      needUser(a); const u = ud(S, a.id); u.lists = u.lists || [];
+      if (op === 'create') { const n = str(name, 50).trim(); if (!n) fail(400, 'Donne un nom à ta liste.'); if (u.lists.length >= 30) fail(400, '30 listes maximum.'); const l = { id: 'w' + now().toString(36) + Math.floor(Math.random() * 1e3), name: n, ids: [] }; u.lists.unshift(l); if (lid) { l.ids.push(+lid); if (!u.favs.includes(+lid)) u.favs.push(+lid); } return { list: l }; }
+      const w = u.lists.find(x => x.id === list) || fail(404, 'Liste introuvable.');
+      if (op === 'add') { if (!getL(S, lid)) fail(404, 'Logement introuvable.'); if (!w.ids.includes(+lid)) w.ids.unshift(+lid); if (!u.favs.includes(+lid)) u.favs.push(+lid); return { list: w }; }
+      if (op === 'remove') { w.ids = w.ids.filter(x => x !== +lid); if (!u.lists.some(x => x.ids.includes(+lid))) u.favs = u.favs.filter(x => x !== +lid); return { list: w }; }
+      if (op === 'rename') { const n = str(name, 50).trim(); if (!n) fail(400, 'Nom vide.'); w.name = n; return { list: w }; }
+      if (op === 'delete') { u.lists = u.lists.filter(x => x !== w); u.favs = u.favs.filter(x => u.lists.some(l => l.ids.includes(x))); return {}; }
+      fail(400, 'Opération inconnue.');
+    },
+    announce(S, { target, title, text } = {}, a) {
+      if (!can(a, 'editeur')) fail(403, 'Action non autorisée pour ton rôle.'); title = str(title, 80).trim(); text = str(text, 300).trim(); if (title.length < 3 || text.length < 3) fail(400, 'Titre et message obligatoires.');
+      const U = S.users.filter(u => !u.staff && !u.suspended && (target === 'hosts' ? u.id.startsWith('h-') : target === 'guests' ? !u.id.startsWith('h-') : true));
+      U.forEach(u => notify(S, u.id, title, text, 'bell')); S.announces = S.announces || []; S.announces.unshift({ at: now(), by: a.name || a.id, target: target || 'all', title, text, n: U.length }); S.announces = S.announces.slice(0, 50);
+      feed(S, `Annonce envoyée à ${U.length} utilisateurs : ${title}`, 'chat'); audit(S, a, 'announce', target || 'all', title); return { n: U.length, event: `Annonce : ${title}` };
+    },
     toggleFav(S, { id }, a) { needUser(a); const f = ud(S, a.id).favs, i = f.indexOf(+id); i >= 0 ? f.splice(i, 1) : f.push(+id); return { on: i < 0 }; },
     setPref(S, { k, v }, a) { needUser(a); if (!['lang', 'cur', 'theme', 'onboarded', 'recent', 'recentSearch', 'tipDone'].includes(k)) fail(400, 'Préférence inconnue.'); ud(S, a.id).prefs[k] = v; return {}; },
     hold(S, { lid, start, end }, a) {
@@ -172,10 +188,11 @@
       return { event: as === 'guest' ? `Message de ${userName(S, th.guest)}` : 'Nouveau message' };
     },
     readThread(S, { thId, who }, a) { const th = S.threads.find(t => t.id === thId); if (!th) return {}; if (who === 'guest' && th.guest === (a && a.id)) th.unread = 0; else if (who === 'host') th.hostUnread = 0; else if (isStaff(a)) th.adminUnread = 0; return {}; },
-    review(S, { code, r, t }, a) {
+    reviewStatus(S, { id, status } = {}, a) { if (!can(a, 'moderation', 'support')) fail(403, 'Réservé à la modération.'); const r = S.reviews.find(x => x.id === id) || fail(404, 'Avis introuvable.'); if (!['visible', 'hidden'].includes(status)) fail(400, 'Statut invalide.'); r.status = status; audit(S, a, 'review.' + status, id, (r.t || '').slice(0, 60)); recalc(S, r.lid); return { event: '' }; },
+    review(S, { code, r, t, cats }, a) {
       needUser(a); const b = getB(S, code); if (b.guest !== a.id) fail(403, 'Ce n’est pas ta réservation.'); if (!(b.status === 'completed' || (b.status === 'confirmed' && b.end <= day(0)))) fail(409, 'Tu pourras noter après ton séjour.'); if (S.reviews.some(x => x.code === code)) fail(409, 'Avis déjà publié.');
       r = Math.max(1, Math.min(5, Math.round(+r))); const l = getL(S, b.lid);
-      S.reviews.unshift({ lid: l.id, code, who: userName(S, a.id).split(' ')[0], from: 'Tunisie', d: 'à l’instant', r, t: String(t || '').slice(0, 1000), status: 'published' });
+      S.reviews.unshift({ lid: l.id, code, who: userName(S, a.id).split(' ')[0], from: 'Tunisie', d: 'à l’instant', r, t: String(t || '').slice(0, 1000), status: 'published', id: 'rv' + now().toString(36), cats: Object.fromEntries(CATS_R.map(c => [c, Math.max(1, Math.min(5, Math.round(+((cats || {})[c]) || r)))])) });
       l.r = +((l.r * l.n + r) / (l.n + 1)).toFixed(2); l.n++; feed(S, `Nouvel avis ${r}★ sur ${l.short}`, 'star'); return { event: `Avis ${r}★ sur ${l.short}` };
     },
     dispute(S, { code, reason, detail }, a) { needUser(a); const b = getB(S, code); if (b.guest !== a.id) fail(403, 'Ce n’est pas ta réservation.'); if (S.disputes.some(d => d.code === code && d.status === 'open')) fail(409, 'Un litige est déjà ouvert.'); const id = 'LIT-' + (2040 + S.disputes.length); S.disputes.unshift({ id, code, by: a.id, reason, detail: String(detail || reason).slice(0, 1000), status: 'open', prio: 'Normal', at: day(0), msgs: [], sla: now() + 2 * 36e5 }); feed(S, `Litige ouvert par ${userName(S, a.id)} : ${reason}`, 'flag'); return { id, event: `Nouveau litige : ${reason}` }; },
@@ -217,10 +234,10 @@
     contactUser(S, { uid: id, t, att }, a) { if (!can(a, 'support', 'moderation')) fail(403, 'Réservé à l’équipe.'); const u = S.users.find(x => x.id === id) || fail(404, 'Utilisateur introuvable.'); let th = S.threads.find(x => x.with === 'support' && x.guest === id); if (!th) { th = { id: 't-support-' + uid(), with: 'support', guest: id, msgs: [], unread: 0 }; S.threads.unshift(th); } th.msgs.push({ f: 'host', t: String(t || '').slice(0, 2000), att: cleanAtt(att), at: day(0), ts: now(), by: a.name }); th.unread = (th.unread || 0) + 1; th.status = 'waiting'; notify(S, id, 'Message de Darna', String(t || '').slice(0, 60), 'chat'); audit(S, a, 'user.contact', id); return { id: th.id, event: `Message envoyé à ${u.name}` }; },
     threadStatus(S, { thId, status }, a) { if (!can(a, 'support')) fail(403, 'Réservé au support.'); const th = S.threads.find(t => t.id === thId) || fail(404, 'Conversation introuvable.'); if (!['open', 'waiting', 'resolved'].includes(status)) fail(400, 'Statut inconnu.'); th.status = status; audit(S, a, 'support.' + status, thId); return {}; },
     setting(S, { k, v }, a) {
-      const editor = ['banner', 'bannerOn', 'cms', 'brand'], fin = ['serviceFee', 'hostFee', 'tax', 'weekly', 'monthly', 'payments'];
-      if (['cms', 'brand', 'features', 'maintenance', 'booking'].includes(k)) { if (typeof v !== 'object' || !v) fail(400, 'Valeur invalide.'); const js = JSON.stringify(v); if (js.length > 3500000) fail(413, 'Contenu trop volumineux.'); if (k === 'brand' && v.primary && !/^#[0-9a-f]{6}$/i.test(v.primary)) fail(400, 'Couleur invalide.'); if (k === 'booking') { v.holdMin = Math.max(2, Math.min(60, +v.holdMin || 10)); v.expireH = Math.max(1, Math.min(72, +v.expireH || 24)); v.freeCancelDays = Math.max(0, Math.min(30, +v.freeCancelDays || 0)); } }
+      const editor = ['banner', 'bannerOn', 'cms', 'brand', 'seo'], fin = ['serviceFee', 'hostFee', 'tax', 'weekly', 'monthly', 'payments'];
+      if (['cms', 'brand', 'features', 'maintenance', 'booking', 'seo'].includes(k)) { if (typeof v !== 'object' || !v) fail(400, 'Valeur invalide.'); const js = JSON.stringify(v); if (js.length > 3500000) fail(413, 'Contenu trop volumineux.'); if (k === 'brand' && v.primary && !/^#[0-9a-f]{6}$/i.test(v.primary)) fail(400, 'Couleur invalide.'); if (k === 'booking') { v.holdMin = Math.max(2, Math.min(60, +v.holdMin || 10)); v.expireH = Math.max(1, Math.min(72, +v.expireH || 24)); v.freeCancelDays = Math.max(0, Math.min(30, +v.freeCancelDays || 0)); } }
       if (editor.includes(k) ? !can(a, 'editeur') : fin.includes(k) ? !can(a, 'finance') : !can(a)) fail(403, 'Action non autorisée pour ton rôle.');
-      if (['cms', 'brand', 'features', 'maintenance', 'booking'].includes(k)) v = cleanSetting(S, k, v);
+      if (['cms', 'brand', 'features', 'maintenance', 'booking', 'seo'].includes(k)) v = cleanSetting(S, k, v);
       if (fin.includes(k) && k !== 'payments') { v = +v; if (!(v >= 0 && v <= 40)) fail(400, 'Valeur hors limites.'); }
       if (k === 'banner') v = String(v).slice(0, 120); const old = S.settings[k]; S.settings[k] = v; feed(S, `Paramètre modifié : ${k}`, 'settings'); audit(S, a, 'settings.' + k, k, `${JSON.stringify(old)} → ${JSON.stringify(v)}`); return { event: 'Paramètres mis à jour' };
     },
@@ -294,13 +311,18 @@
     }
     if (k === 'brand') { const b = { ...cur, ...v }; return { name: str(b.name, 24) || 'Darna', tagline: str(b.tagline, 60), taglineAr: str(b.taglineAr, 60), logo: mediaRef(b.logo), primary: color(b.primary, '#0B5FA5'), accent: color(b.accent, '#F07F2D'), intro: b.intro !== false }; }
     if (k === 'features') { const f = { ...cur }; Object.keys(v).forEach(x => { if (/^[a-zA-Z]{2,20}$/.test(x)) f[x] = !!v[x]; }); return f; }
+    if (k === 'seo') { const o = { ...cur, ...v }; return { title: str(o.title, 70), description: str(o.description, 170), keywords: str(o.keywords, 300), google: /^[\w-]{0,80}$/.test(o.google || '') ? str(o.google, 80) : '', bing: /^[\w-]{0,80}$/.test(o.bing || '') ? str(o.bing, 80) : '', indexing: o.indexing !== false, ogImage: mediaRef(o.ogImage) || 'img/hero-door.jpg' }; }
     if (k === 'maintenance') { const m = { ...cur, ...v }; return { app: !!m.app, web: !!m.web, msg: str(m.msg, 120) }; }
     if (k === 'booking') { const b = { ...cur, ...v }; return { holdMin: Math.max(2, Math.min(60, +b.holdMin || 10)), expireH: Math.max(1, Math.min(72, +b.expireH || 24)), freeCancelDays: Math.max(0, Math.min(30, +b.freeCancelDays || 0)), kycToPublish: b.kycToPublish !== false }; }
     return v;
   }
 
   /* seed the ledger from existing bookings */
+  function recalc(S, lid) { const l = S.listings.find(x => x.id === lid); if (!l) return; const R0 = S.reviews.filter(x => x.lid === lid && x.status !== 'hidden'); if (R0.length >= 3) { l.r = Math.round(R0.reduce((s, x) => s + x.r, 0) / R0.length * 100) / 100; } }
+  const CATS_R = ['proprete', 'exactitude', 'arrivee', 'communication', 'emplacement', 'qualite'];
   function backfill(S) {
+    if (!S.settings.seo) S.settings.seo = { title: 'Darna · Location de vacances en Tunisie : dars, villas, hôtels', description: 'Dars, villas, hôtels de charme et expériences vérifiés dans les 24 gouvernorats de Tunisie. Paiement en dinars par carte, D17 ou Flouci.', keywords: 'location vacances Tunisie, Sidi Bou Saïd, Djerba, Hammamet, dar, villa, maison d’hôtes', google: '', bing: '', indexing: true, ogImage: 'img/hero-door.jpg' };
+    S.reviews.forEach((r, i) => { if (!r.id) r.id = 'rv' + (i + 1); if (!r.cats) { const base = r.r || 5; r.cats = {}; CATS_R.forEach((c, k) => { r.cats[c] = Math.max(1, Math.min(5, base - ((i + k * 3) % 7 === 0 ? 1 : 0))); }); } });
     if (!S.listings.some(l => (l.am || []).includes('animaux'))) S.listings.filter(l => [2, 5, 11, 12, 22].includes(l.id)).forEach(l => l.am.push('animaux'));
     if (!S.exps.some(e => e.kind === 'service') || !S.listings.some(l => /Hôtel|hôtes/.test(l.type))) { const F = R.seed(); F.exps.filter(e => e.kind === 'service' && !S.exps.some(x => x.id === e.id)).forEach(e => S.exps.push(e)); F.listings.filter(l => /Hôtel|hôtes/.test(l.type) && !S.listings.some(x => x.id === l.id)).forEach(l => S.listings.push(l)); }
     if (!S.requests) S.requests = [
@@ -309,6 +331,6 @@
       { id: 'REQ-1001-63', kind: 'voisinage', name: 'Riadh T.', email: 'riadh.t@example.com', phone: '', city: 'La Marsa', text: 'Musique forte après minuit samedi dernier dans la villa à côté de chez moi, rue des Jasmins.', by: null, at: Date.now() - 864e5 * 3, status: 'done', notes: [{ at: Date.now() - 864e5 * 2, by: 'Support', t: 'Hôte prévenu, rappel des règles envoyé' }] }];
     if (S.ledger && S.ledger.length) return S; S.ledger = []; [...S.bookings].reverse().forEach(b => { if (b.status === 'pending') ledger(S, 'autorisation', b.total, b.code, b.pay, 'Autorisation'); else ledger(S, 'capture', b.total, b.code, b.pay, 'Paiement voyageur'); if (b.status === 'cancelled') { ledger(S, 'remboursement', -b.total, b.code, b.pay, 'Annulation'); b.refund = b.total; } b.history = b.history || [{ at: now(), t: 'Créée' }]; }); S.expBookings.forEach(b => ledger(S, 'capture', b.total, b.code, 'Carte', 'Expérience')); return S; }
 
-  const API = { REQ, A, DomainError, isStaff, can, nights, isoDays, occupied, isFree, quote, promoOf, refundFor, userName, ud, backfill, STAFF };
+  const API = { CATS_R, REQ, A, DomainError, isStaff, can, nights, isoDays, occupied, isFree, quote, promoOf, refundFor, userName, ud, backfill, STAFF };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.DarnaDomain = API;
 })(typeof window !== 'undefined' ? window : globalThis);
